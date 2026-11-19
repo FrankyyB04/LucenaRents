@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+.secret_key
+.env
+venv/
+env/
+media/properties/*
+!media/properties/.gitkeep
+staticfiles/
+.DS_Store

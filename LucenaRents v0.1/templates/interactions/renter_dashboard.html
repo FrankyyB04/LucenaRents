@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Renter Dashboard — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Renter Dashboard</h1>
+                <p class="section-subtitle">Track your scheduled property viewings, saved homes, and landlord conversations.</p>
+            </div>
+            <div style="display:flex;gap:0.65rem;">
+                <a href="{% url 'properties:saved_homes' %}" class="btn btn-outline btn-sm">Saved Homes ({{ saved_count }})</a>
+                <a href="{% url 'properties:timeline' %}" class="btn btn-primary btn-sm">Find Rentals</a>
+            </div>
+        </div>
+
+        <div class="card card-body mb-3">
+            <h3 class="fw-700 mb-2">My Viewing &amp; Reservation Requests</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Property</th>
+                            <th>Barangay</th>
+                            <th>Schedule</th>
+                            <th>Status</th>
+                            <th>Landlord Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vr in viewing_requests %}
+                            <tr>
+                                <td><a href="{% url 'properties:detail' vr.property.pk %}" class="fw-700 text-primary">{{ vr.property.title }}</a></td>
+                                <td>Brgy. {{ vr.property.barangay }}</td>
+                                <td>{{ vr.preferred_date|date:"M d, Y" }} at {{ vr.preferred_time|time:"g:i A" }}</td>
+                                <td>
+                                    <span class="badge {% if vr.status == 'ACCEPTED' or vr.status == 'COMPLETED' %}badge-available{% elif vr.status == 'PENDING' %}badge-reserved{% else %}badge-occupied{% endif %}">
+                                        {{ vr.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="text-sm text-muted">{{ vr.landlord_note|default:"—" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="text-muted">No viewing requests yet. Browse properties to schedule a visit!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h3 class="fw-700">Recent Inquiries</h3>
+                <a href="{% url 'interactions:messages_inbox' %}" class="btn btn-outline btn-sm">Open Full Inbox</a>
+            </div>
+            {% for conv in conversations %}
+                <div style="padding:0.85rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="fw-700">{{ conv.property.title }}</div>
+                        <div class="text-xs text-muted">Landlord: {{ conv.landlord.display_name }} &bull; Stage: {{ conv.get_deal_stage_display }}</div>
+                    </div>
+                    <a href="{% url 'interactions:conversation_detail' conv.pk %}" class="btn btn-primary btn-sm">Open Chat</a>
+                </div>
+            {% empty %}
+                <p class="text-sm text-muted">No active message threads yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

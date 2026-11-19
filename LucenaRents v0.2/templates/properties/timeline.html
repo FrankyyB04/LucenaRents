@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Find Homes in Lucena City — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  {% include 'includes/sidebar.html' %}
+
+  <div class="app-workspace">
+    <div class="workspace-header">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow">LUCENA CITY RENTALS</p>
+        <h1 class="workspace-title">Find a place that feels like home</h1>
+        <p class="workspace-subtitle">Browse verified rentals, compare monthly rates, and save the ones you want to revisit.</p>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <span style="font-size:0.84rem;font-weight:700;color:var(--text-secondary);">{{ result_count }} home{{ result_count|pluralize }} found</span>
+        {% if filters.q or filters.barangay or filters.type or filters.status or filters.max_price %}
+          <a href="{% url 'properties:timeline' %}" class="btn btn-outline btn-sm">Clear filters</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="property-grid">
+      {% for prop in page_obj %}
+        {% include 'includes/property_card.html' with prop=prop index_num=forloop.counter %}
+      {% empty %}
+        <div class="surface-panel" style="grid-column:1 / -1;text-align:center;padding:3rem 1.5rem;">
+          <h3 style="margin:0 0 0.4rem;">No properties match those filters</h3>
+          <p style="color:var(--text-secondary);margin:0 0 1rem;">Try broadening your budget or clearing your barangay filter.</p>
+          <a href="{% url 'properties:timeline' %}" class="btn btn-primary btn-sm">Reset search</a>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination-bar" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&barangay={{ filters.barangay }}&type={{ filters.type }}&status={{ filters.status }}&max_price={{ filters.max_price }}" class="page-pill">&lsaquo; Previous</a>
+        {% endif %}
+        <span class="page-pill active">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&barangay={{ filters.barangay }}&type={{ filters.type }}&status={{ filters.status }}&max_price={{ filters.max_price }}" class="page-pill">Next &rsaquo;</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

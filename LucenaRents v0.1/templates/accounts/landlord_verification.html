@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Landlord Verification — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container" style="max-width:680px;">
+        <div class="card card-body" style="padding:2.25rem;">
+            <span class="badge {% if user.landlord_status == 'APPROVED' %}badge-available{% elif user.landlord_status == 'PENDING' %}badge-reserved{% else %}badge-neutral{% endif %} mb-1">
+                Status: {{ user.get_landlord_status_display }}
+            </span>
+            <h1 class="section-title mb-1">Landlord Identity Verification</h1>
+            <p class="section-subtitle mb-3">
+                To protect Lucena City renters from fake listings, only administrator-verified landlords can publish rental properties.
+            </p>
+
+            {% if user.landlord_status == 'APPROVED' %}
+                <div class="alert alert-success">
+                    <span>Your account is verified! You can publish and manage property listings anytime.</span>
+                    <a href="{% url 'properties:create' %}" class="btn btn-primary btn-sm">+ List Property</a>
+                </div>
+            {% else %}
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label class="form-label">{{ form.government_id_type.label }}</label>
+                        {{ form.government_id_type }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.government_id_number.label }}</label>
+                        {{ form.government_id_number }}
+                        {% if form.government_id_number.errors %}<div class="form-error">{{ form.government_id_number.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ form.government_id_document.label }}</label>
+                        {{ form.government_id_document }}
+                        {% if form.government_id_document.errors %}<div class="form-error">{{ form.government_id_document.errors.0 }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Verification Credentials</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}Recently Viewed Rentals — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Recently Viewed Rentals</h1>
+                <p class="section-subtitle">Quickly revisit listings you recently inspected.</p>
+            </div>
+            <a href="{% url 'properties:timeline' %}" class="btn btn-outline btn-sm">Back to Timeline</a>
+        </div>
+
+        {% if properties %}
+            <div class="property-grid">
+                {% for prop in properties %}
+                    {% include 'includes/property_card.html' with prop=prop %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card card-body" style="text-align:center;padding:3rem;">
+                <h3 class="fw-700 mb-1">No Recently Viewed Properties</h3>
+                <p class="text-muted mb-2">Start browsing Lucena City rentals to build your viewing history.</p>
+                <a href="{% url 'properties:timeline' %}" class="btn btn-primary">Browse Timeline</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

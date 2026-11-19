@@ -1,0 +1,48 @@
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div>
+                <div class="brand-logo" style="color:#fff;margin-bottom:0.85rem;">
+                    <span class="brand-mark">LR</span>
+                    <span>Lucena<em style="color:#fbbf24;">Rents</em></span>
+                </div>
+                <p class="text-sm" style="color:#94a3b8;max-width:320px;">
+                    Lucena City's dedicated residential rental discovery platform connecting renters and students with verified local landlords across every barangay.
+                </p>
+            </div>
+            <div>
+                <h4 class="footer-heading">Explore Lucena</h4>
+                <ul class="footer-links">
+                    <li><a href="{% url 'properties:timeline' %}">All Available Rentals</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?type=APARTMENT">Apartments</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?type=BOARDING_HOUSE">Boarding Houses</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?type=BEDSPACE">Bedspaces</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?type=HOUSE">Houses for Rent</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer-heading">Popular Barangays</h4>
+                <ul class="footer-links">
+                    <li><a href="{% url 'properties:timeline' %}?barangay=Ibabang+Dupay">Brgy. Ibabang Dupay</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?barangay=Gulang-Gulang">Brgy. Gulang-Gulang</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?barangay=Cotta">Brgy. Cotta</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?barangay=Isabang">Brgy. Isabang</a></li>
+                    <li><a href="{% url 'properties:timeline' %}?barangay=Market+View">Brgy. Market View</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer-heading">Platform &amp; Support</h4>
+                <ul class="footer-links">
+                    <li><a href="{% url 'properties:about' %}">About LucenaRents</a></li>
+                    <li><a href="{% url 'properties:contact' %}">Contact Us</a></li>
+                    <li><a href="{% url 'accounts:landlord_verification' %}">Become a Verified Landlord</a></li>
+                    <li><a href="{% url 'accounts:register' %}">Create Free Account</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 LucenaRents Capstone Project. Built for Lucena City, Quezon Province.</span>
+            <span>Developed by Franco, Beniza, Ban, Macato &amp; John Cobreh</span>
+        </div>
+    </div>
+</footer>

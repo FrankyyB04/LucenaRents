@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}LucenaRents — Find Verified Homes, Apartments & Bedspaces in Lucena City{% endblock %}
+
+{% block content %}
+<section class="hero-banner" style="background-image: url('{% static 'images/hero-bg.jpg' %}');">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+        <div class="hero-eyebrow">&#127968; Lucena City's Verified Residential Rental Marketplace</div>
+        <h1 class="hero-title">Find Your Next Home, Apartment, or Bedspace in Lucena City</h1>
+        <p class="hero-subtitle">
+            Browse verified local listings across Ibabang Dupay, Gulang-Gulang, Cotta, Isabang, and all Lucena barangays—with transparent pricing, real photo galleries, and direct landlord messaging.
+        </p>
+
+        <form action="{% url 'properties:timeline' %}" method="get" class="hero-search-box">
+            <div class="field-wrap">
+                <label for="hero_q">Keyword or Landmark</label>
+                <input type="text" id="hero_q" name="q" placeholder="e.g., SM Lucena, MSEUF, Wi-Fi...">
+            </div>
+            <div class="field-wrap">
+                <label for="hero_barangay">Barangay</label>
+                <select id="hero_barangay" name="barangay">
+                    <option value="">All Lucena Barangays</option>
+                    {% for val, label in barangays %}
+                        <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field-wrap">
+                <label for="hero_type">Property Type</label>
+                <select id="hero_type" name="type">
+                    <option value="">All Property Types</option>
+                    {% for val, label in property_types %}
+                        <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-accent" style="height:46px;padding:0 1.6rem;">Search Rentals</button>
+        </form>
+
+        <div class="hero-stats">
+            <div class="hero-stat-item">
+                <strong>{{ stats.available_count }}+</strong>
+                <span>Available Rentals</span>
+            </div>
+            <div class="hero-stat-item">
+                <strong>{{ stats.verified_landlords }}+</strong>
+                <span>Verified Lucena Landlords</span>
+            </div>
+            <div class="hero-stat-item">
+                <strong>{{ stats.barangays_covered }}+</strong>
+                <span>Active Barangays</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-sm" style="background:var(--bg-surface);border-bottom:1px solid var(--border);">
+    <div class="container">
+        <div class="fw-700 text-sm text-muted mb-1" style="text-transform:uppercase;letter-spacing:0.05em;">Quick Browse by Popular Lucena Barangays</div>
+        <div class="pill-bar">
+            {% for brgy in popular_barangays %}
+                <a href="{% url 'properties:timeline' %}?barangay={{ brgy|urlencode }}" class="barangay-pill">Brgy. {{ brgy }}</a>
+            {% endfor %}
+            <a href="{% url 'properties:timeline' %}" class="barangay-pill" style="background:var(--primary-light);color:var(--primary);">View All &rarr;</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Featured Available Properties</h2>
+                <p class="section-subtitle">Swipe or click arrows on any card to preview multiple property photos.</p>
+            </div>
+            <a href="{% url 'properties:timeline' %}" class="btn btn-outline">Browse All Rentals &rarr;</a>
+        </div>
+
+        {% if featured_properties %}
+            <div class="property-grid">
+                {% for prop in featured_properties %}
+                    {% include 'includes/property_card.html' with prop=prop %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card card-body">
+                <p class="text-muted">No properties published yet. Run <code>python manage.py seed_lucenarents</code> or list a property as a verified landlord.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section" style="background:var(--bg-surface);border-top:1px solid var(--border);">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">How LucenaRents Works</h2>
+                <p class="section-subtitle">Built for students, families, working professionals, and local Lucena landlords.</p>
+            </div>
+        </div>
+        <div class="form-grid-3">
+            <div class="card card-body">
+                <div class="badge badge-available mb-1">Step 1 &bull; Search &amp; Filter</div>
+                <h3 class="fw-700 mb-1">Explore by Barangay &amp; Budget</h3>
+                <p class="text-sm text-muted">Filter apartments, boarding houses, bedspaces, and family homes across Lucena City with transparent monthly rates.</p>
+            </div>
+            <div class="card card-body">
+                <div class="badge badge-verified mb-1">Step 2 &bull; Connect Safely</div>
+                <h3 class="fw-700 mb-1">Message Verified Landlords</h3>
+                <p class="text-sm text-muted">Use built-in messaging and schedule an in-person viewing directly with administrator-verified property owners.</p>
+            </div>
+            <div class="card card-body">
+                <div class="badge badge-reserved mb-1">Step 3 &bull; Move In</div>
+                <h3 class="fw-700 mb-1">Confirm &amp; Leave a Review</h3>
+                <p class="text-sm text-muted">Track your viewing request status in your dashboard and share honest feedback after visiting or renting.</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

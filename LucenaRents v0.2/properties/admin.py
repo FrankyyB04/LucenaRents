@@ -1,0 +1,19 @@
+from django.contrib import admin
+from .models import Property, PropertyImage, SavedProperty, RecentlyViewed
+
+
+class PropertyImageInline(admin.TabularInline):
+    model = PropertyImage
+    extra = 1
+
+
+@admin.register(Property)
+class PropertyAdmin(admin.ModelAdmin):
+    list_display = ('title', 'landlord', 'barangay', 'property_type', 'monthly_rent', 'availability_status', 'is_published', 'created_at')
+    list_filter = ('availability_status', 'property_type', 'barangay', 'is_published')
+    search_fields = ('title', 'street_address', 'barangay', 'landmark', 'landlord__username')
+    inlines = [PropertyImageInline]
+
+
+admin.site.register(SavedProperty)
+admin.site.register(RecentlyViewed)

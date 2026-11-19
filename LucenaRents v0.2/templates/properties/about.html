@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}About Us — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-block">
+  <div class="container" style="max-width:980px;">
+    <div class="coral-dash"></div>
+    <p class="eyebrow eyebrow-crimson">ABOUT LUCENARENTS</p>
+    <h1 class="workspace-title" style="font-size:2.35rem;margin-bottom:0.75rem;">Helping people find real homes in Lucena City</h1>
+    <p class="workspace-subtitle" style="max-width:680px;font-size:1.02rem;margin-bottom:2.25rem;">
+      Built around people and grounded in community. LucenaRents connects students, families, and working professionals directly with verified local landlords across Lucena's barangays.
+    </p>
+
+    <div class="editorial-grid" style="margin-bottom:2.5rem;">
+      <div class="editorial-card" style="background:var(--surface-white);">
+        <h3>Space for your chapter</h3>
+        <p>Whether you are moving near MSEUF or CEFI for college or settling your family in Isabang, find verified spaces tailored to your stage of life.</p>
+      </div>
+      <div class="editorial-card" style="background:var(--surface-white);">
+        <h3>A local connection</h3>
+        <p>No middlemen or hidden brokerage fees. Chat directly with property owners, ask about PrimeWater and Meralco sub-meters, and arrange viewings.</p>
+      </div>
+      <div class="editorial-card" style="background:var(--surface-white);">
+        <h3>Keep it local. Keep it close.</h3>
+        <p>Every landlord goes through administrator verification so renters can browse with confidence and clarity.</p>
+      </div>
+    </div>
+
+    <div class="surface-panel" style="display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0 0 0.25rem;">Ready to explore available homes?</h3>
+        <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">Filter by barangay, budget, and property type in seconds.</p>
+      </div>
+      <a href="{% url 'properties:timeline' %}" class="btn btn-primary">Explore Rentals</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

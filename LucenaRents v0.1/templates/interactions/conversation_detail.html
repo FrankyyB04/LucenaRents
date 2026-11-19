@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat: {{ conversation.property.title }} — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container" style="max-width:860px;">
+        <div class="card card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+                <div>
+                    <a href="{% url 'interactions:messages_inbox' %}" class="text-xs text-primary fw-600">&larr; Back to Inbox</a>
+                    <h2 class="fw-800 mt-1"><a href="{% url 'properties:detail' conversation.property.pk %}">{{ conversation.property.title }}</a></h2>
+                    <div class="text-xs text-muted">
+                        Renter: <strong>{{ conversation.renter.display_name }}</strong> &bull; Landlord: <strong>{{ conversation.landlord.display_name }}</strong>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'interactions:update_deal_stage' conversation.pk %}" style="display:flex;gap:0.4rem;align-items:center;">
+                    {% csrf_token %}
+                    <select name="deal_stage" style="padding:0.35rem 0.6rem;font-size:0.82rem;">
+                        <option value="INQUIRY" {% if conversation.deal_stage == 'INQUIRY' %}selected{% endif %}>Inquiry Sent</option>
+                        <option value="DISCUSSING" {% if conversation.deal_stage == 'DISCUSSING' %}selected{% endif %}>Exchanging Replies</option>
+                        <option value="VIEWING_ARRANGED" {% if conversation.deal_stage == 'VIEWING_ARRANGED' %}selected{% endif %}>Viewing Arranged</option>
+                        <option value="DEAL_MADE" {% if conversation.deal_stage == 'DEAL_MADE' %}selected{% endif %}>Deal's Made</option>
+                        <option value="CLOSED" {% if conversation.deal_stage == 'CLOSED' %}selected{% endif %}>Closed</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline btn-sm">Update Stage</button>
+                </form>
+            </div>
+
+            <div class="chat-box mt-2 mb-2" id="chatMessagesBox">
+                {% for msg in chat_messages %}
+                    <div class="chat-bubble {% if msg.sender == user %}mine{% else %}theirs{% endif %}">
+                        <div class="text-xs fw-700" style="opacity:0.8;margin-bottom:0.2rem;">{{ msg.sender.display_name }}</div>
+                        <div style="white-space:pre-line;">{{ msg.body }}</div>
+                        <div class="text-xs" style="opacity:0.7;margin-top:0.25rem;text-align:right;">{{ msg.created_at|date:"M d, g:i A" }}</div>
+                    </div>
+                {% empty %}
+                    <p class="text-sm text-muted">Start the conversation below.</p>
+                {% endfor %}
+            </div>
+
+            <form method="post" style="display:flex;gap:0.65rem;align-items:flex-end;">
+                {% csrf_token %}
+                <div style="flex:1;">{{ form.body }}</div>
+                <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

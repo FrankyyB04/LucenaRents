@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Log In — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="auth-wrapper card card-body" style="padding:2.25rem;max-width:440px;">
+        <h1 class="section-title mb-1">Welcome Back</h1>
+        <p class="section-subtitle mb-3">Sign in to your LucenaRents account.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group">
+                <label class="form-label">{{ form.identifier.label }}</label>
+                {{ form.identifier }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ form.password.label }}</label>
+                {{ form.password }}
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <p class="text-sm text-muted mt-3" style="text-align:center;">
+            New to LucenaRents? <a href="{% url 'accounts:register' %}" class="text-primary fw-700">Create an Account</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Renter Hub — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  {% include 'includes/sidebar.html' %}
+
+  <div class="app-workspace">
+    <div class="workspace-header">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow eyebrow-crimson">RENTER HUB</p>
+        <h1 class="workspace-title">Welcome back, {{ user.first_name|default:user.username }}</h1>
+        <p class="workspace-subtitle">Track your scheduled property viewings, saved homes, and active landlord chats.</p>
+      </div>
+      <a href="{% url 'properties:timeline' %}" class="btn btn-primary">Find Homes</a>
+    </div>
+
+    <div class="surface-panel">
+      <h3 style="margin:0 0 1rem;font-size:1.08rem;">Scheduled Property Viewings</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Landlord</th>
+              <th>Date & Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vr in viewings %}
+              <tr>
+                <td><a href="{{ vr.property.get_absolute_url }}" style="font-weight:700;">{{ vr.property.title }}</a></td>
+                <td>{{ vr.property.landlord.display_name }}</td>
+                <td>{{ vr.preferred_date|date:"M d, Y" }} &bull; {{ vr.preferred_time }}</td>
+                <td><span class="status-pill status-available">{{ vr.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:1.5rem;">No viewings scheduled yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

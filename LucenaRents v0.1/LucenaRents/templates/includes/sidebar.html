@@ -1,0 +1,75 @@
+<aside class="app-sidebar">
+  <form method="get" action="{% url 'properties:timeline' %}">
+    <div class="sidebar-search">
+      <span class="sidebar-search-icon">&#128269;</span>
+      <input type="text" name="q" value="{{ filters.q|default:'' }}" placeholder="Search homes">
+    </div>
+
+    <div style="margin-top:1.25rem;">
+      <h3 class="sidebar-section-title">Quick filters</h3>
+      <p class="sidebar-section-sub">Narrow your home search</p>
+
+      <select name="status" class="sidebar-select" onchange="this.form.submit()">
+        <option value="">Available now (All)</option>
+        <option value="AVAILABLE" {% if filters.status == 'AVAILABLE' %}selected{% endif %}>Available now</option>
+        <option value="RESERVED" {% if filters.status == 'RESERVED' %}selected{% endif %}>Reserved</option>
+        <option value="OCCUPIED" {% if filters.status == 'OCCUPIED' %}selected{% endif %}>Occupied</option>
+      </select>
+
+      <select name="max_price" class="sidebar-select" onchange="this.form.submit()">
+        <option value="">Budget (&#8369;)</option>
+        <option value="4000" {% if filters.max_price == '4000' %}selected{% endif %}>Up to &#8369;4,000 / mo</option>
+        <option value="7000" {% if filters.max_price == '7000' %}selected{% endif %}>Up to &#8369;7,000 / mo</option>
+        <option value="12000" {% if filters.max_price == '12000' %}selected{% endif %}>Up to &#8369;12,000 / mo</option>
+        <option value="20000" {% if filters.max_price == '20000' %}selected{% endif %}>Up to &#8369;20,000 / mo</option>
+      </select>
+
+      <select name="type" class="sidebar-select" onchange="this.form.submit()">
+        <option value="">Property type</option>
+        {% for code, label in property_types %}
+          <option value="{{ code }}" {% if filters.type == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="barangay" class="sidebar-select" onchange="this.form.submit()">
+        <option value="">Location (Barangay)</option>
+        {% for b_val, b_label in barangays %}
+          <option value="{{ b_val }}" {% if filters.barangay == b_val %}selected{% endif %}>{{ b_val }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+
+  <div>
+    <h3 class="sidebar-section-title" style="margin-bottom:0.65rem;">Shortcuts</h3>
+    <div class="shortcut-list">
+      <a href="{% url 'interactions:inbox' %}" class="shortcut-link {% if 'messages' in request.path %}active{% endif %}">
+        <span class="shortcut-left">&#9993; Messages</span>
+        {% if unread_messages_count > 0 %}
+          <span class="shortcut-pill">{{ unread_messages_count }}</span>
+        {% else %}
+          <span style="color:var(--text-secondary);">&rsaquo;</span>
+        {% endif %}
+      </a>
+
+      <a href="{% url 'interactions:landlord_dashboard' %}" class="shortcut-link {% if request.resolver_match.url_name == 'landlord_dashboard' %}active{% endif %}">
+        <span class="shortcut-left">&#128203; My listings</span>
+        <span style="color:var(--text-secondary);">&rsaquo;</span>
+      </a>
+
+      <a href="{% url 'properties:saved' %}" class="shortcut-link {% if request.resolver_match.url_name == 'saved' %}active{% endif %}">
+        <span class="shortcut-left">&#9825; Saved homes</span>
+        <span style="color:var(--text-secondary);">&rsaquo;</span>
+      </a>
+
+      <a href="{% url 'properties:recently_viewed' %}" class="shortcut-link {% if request.resolver_match.url_name == 'recently_viewed' %}active{% endif %}">
+        <span class="shortcut-left">&#128337; Recently viewed</span>
+        <span style="color:var(--text-secondary);">&rsaquo;</span>
+      </a>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;">
+    <a href="{% url 'properties:create' %}" class="btn btn-primary btn-block">List a property</a>
+  </div>
+</aside>

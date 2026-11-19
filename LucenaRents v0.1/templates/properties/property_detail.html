@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}{{ property.title }} — LucenaRents{% endblock %}
+
+{% block content %}
+<section class="section-sm">
+    <div class="container">
+        <div style="margin-bottom:1rem;font-size:0.88rem;color:var(--text-muted);">
+            <a href="{% url 'properties:timeline' %}" class="text-primary fw-600">&larr; Back to Rentals</a> / Brgy. {{ property.barangay }} / {{ property.get_property_type_display }}
+        </div>
+
+        <div class="detail-layout">
+            <div>
+                <div class="gallery-wrapper" id="propertyGallery">
+                    <div class="gallery-main">
+                        <div class="gallery-track">
+                            {% for img in images %}
+                                <div class="gallery-slide">
+                                    <img src="{{ img.image.url }}" alt="{{ property.title }} - Photo {{ forloop.counter }}">
+                                </div>
+                            {% empty %}
+                                <div class="gallery-slide">
+                                    <img src="{% static 'images/placeholder-1.jpg' %}" alt="{{ property.title }}">
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        {% if images|length > 1 %}
+                            <button type="button" class="gallery-nav prev" aria-label="Previous">&#10094;</button>
+                            <button type="button" class="gallery-nav next" aria-label="Next">&#10095;</button>
+                            <div class="gallery-counter" id="galleryCounter">1 / {{ images|length }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if images|length > 1 %}
+                        <div class="gallery-thumbs">
+                            {% for img in images %}
+                                <button type="button" class="gallery-thumb {% if forloop.first %}active{% endif %}">
+                                    <img src="{{ img.image.url }}" alt="Thumbnail {{ forloop.counter }}">
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="card card-body mt-3">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+                        <div>
+                            <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;">
+                                <span class="badge {% if property.availability_status == 'AVAILABLE' %}badge-available{% elif property.availability_status == 'RESERVED' %}badge-reserved{% else %}badge-occupied{% endif %}">
+                                    {{ property.get_availability_status_display }}
+                                </span>
+                                <span class="badge badge-neutral">{{ property.get_property_type_display }}</span>
+                                {% if property.average_rating %}
+                                    <span class="badge badge-reserved">&#9733; {{ property.average_rating }} ({{ property.review_count }} review{{ property.review_count|pluralize }})</span>
+                                {% endif %}
+                            </div>
+                            <h1 style="font-size:1.65rem;font-weight:800;line-height:1.25;">{{ property.title }}</h1>
+                            <p class="text-muted mt-1">{{ property.street_address }}, Brgy. {{ property.barangay }}, Lucena City</p>
+                            {% if property.landmarks %}
+                                <p class="text-sm text-primary fw-600 mt-1">Near: {{ property.landmarks }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div style="display:flex;gap:0.5rem;">
+                            {% if user.is_authenticated %}
+                                <form method="post" action="{% url 'properties:toggle_save' property.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline btn-sm">
+                                        {% if is_saved %}&#9829; Saved{% else %}&#9825; Save Home{% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                            {% if user == property.owner or user.is_staff %}
+                                <a href="{% url 'properties:edit' property.pk %}" class="btn btn-primary btn-sm">Edit Listing</a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3 mt-3" style="background:var(--bg-subtle);padding:1rem;border-radius:var(--radius-md);">
+                        <div><span class="text-xs text-muted">Bedrooms</span><div class="fw-700">{{ property.bedrooms }}</div></div>
+                        <div><span class="text-xs text-muted">Bathrooms</span><div class="fw-700">{{ property.bathrooms }}</div></div>
+                        <div><span class="text-xs text-muted">Max Occupants</span><div class="fw-700">{{ property.max_occupants }} Person(s)</div></div>
+                        <div><span class="text-xs text-muted">Floors</span><div class="fw-700">{{ property.floors }}</div></div>
+                        <div><span class="text-xs text-muted">Floor Area</span><div class="fw-700">{% if property.floor_area_sqm %}{{ property.floor_area_sqm }} sqm{% else %}N/A{% endif %}</div></div>
+                        <div><span class="text-xs text-muted">Security Deposit</span><div class="fw-700">&#8369;{{ property.security_deposit|floatformat:0|intcomma }}</div></div>
+                    </div>
+
+                    <h3 class="fw-700 mt-3 mb-1">Property Description</h3>
+                    <p class="text-secondary" style="white-space:pre-line;">{{ property.description }}</p>
+
+                    {% if property.amenities_list %}
+                        <h3 class="fw-700 mt-3 mb-1">Included Amenities &amp; Utilities</h3>
+                        <div class="pill-bar">
+                            {% for item in property.amenities_list %}
+                                <span class="badge badge-available">&#10003; {{ item }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if property.house_rules %}
+                        <h3 class="fw-700 mt-3 mb-1">House Rules &amp; Lease Terms</h3>
+                        <p class="text-sm text-secondary" style="white-space:pre-line;">{{ property.house_rules }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="card card-body mt-3">
+                    <h3 class="fw-700 mb-2">Renter Reviews &amp; Ratings ({{ property.review_count }})</h3>
+                    {% if user.is_authenticated and user != property.owner %}
+                        <form method="post" action="{% url 'properties:submit_review' property.pk %}" class="mb-3" style="background:var(--bg-subtle);padding:1rem;border-radius:var(--radius-md);">
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <label class="form-label">Your Rating</label>
+                                {{ review_form.rating }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Your Review</label>
+                                {{ review_form.comment }}
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Post Review</button>
+                        </form>
+                    {% endif %}
+
+                    {% for rev in reviews %}
+                        <div style="padding:1rem 0;border-bottom:1px solid var(--border);">
+                            <div style="display:flex;justify-content:space-between;">
+                                <strong>{{ rev.reviewer.display_name }}</strong>
+                                <span class="text-accent fw-700">&#9733; {{ rev.rating }}/5</span>
+                            </div>
+                            <p class="text-sm text-secondary mt-1">{{ rev.comment }}</p>
+                            <span class="text-xs text-muted">{{ rev.created_at|date:"M d, Y" }}</span>
+                        </div>
+                    {% empty %}
+                        <p class="text-sm text-muted">No reviews yet for this property.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <aside>
+                <div class="card card-body mb-3">
+                    <div style="font-size:1.85rem;font-weight:800;color:var(--primary);">&#8369;{{ property.monthly_rent|floatformat:0|intcomma }}<span class="text-sm text-muted fw-600"> / month</span></div>
+                    <p class="text-xs text-muted mt-1">Listed {{ property.created_at|timesince }} ago &bull; {{ property.views_count }} views</p>
+
+                    <div style="margin:1.25rem 0;padding:1rem;background:var(--bg-subtle);border-radius:var(--radius-md);">
+                        <div class="text-xs text-muted">Property Owner / Landlord</div>
+                        <div class="fw-700">{{ property.owner.display_name }}</div>
+                        {% if property.owner.landlord_status == 'APPROVED' %}
+                            <span class="badge badge-verified mt-1">&#10003; ID-Verified Landlord</span>
+                        {% endif %}
+                        <div class="text-sm mt-1">Contact: <strong>{{ property.contact_number }}</strong></div>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if user != property.owner %}
+                            <h4 class="fw-700 mb-1">Send Direct Inquiry</h4>
+                            <form method="post" action="{% url 'interactions:start_inquiry' property.pk %}" class="mb-3">
+                                {% csrf_token %}
+                                <div class="form-group">{{ inquiry_form.message }}</div>
+                                <button type="submit" class="btn btn-primary btn-block">Message Landlord</button>
+                            </form>
+
+                            <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
+
+                            <h4 class="fw-700 mb-1">Schedule Property Viewing</h4>
+                            <form method="post" action="{% url 'interactions:request_viewing' property.pk %}">
+                                {% csrf_token %}
+                                <div class="form-grid-2">
+                                    <div class="form-group">
+                                        <label class="form-label">Preferred Date</label>
+                                        {{ viewing_form.preferred_date }}
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Preferred Time</label>
+                                        {{ viewing_form.preferred_time }}
+                                    </div>
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="form-group">
+                                        <label class="form-label">Target Move-In</label>
+                                        {{ viewing_form.move_in_date }}
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Occupants</label>
+                                        {{ viewing_form.occupants_count }}
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Notes</label>
+                                    {{ viewing_form.notes }}
+                                </div>
+                                <button type="submit" class="btn btn-accent btn-block">Request Viewing</button>
+                            </form>
+                        {% else %}
+                            <a href="{% url 'properties:edit' property.pk %}" class="btn btn-primary btn-block">Manage Your Listing</a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary btn-block">Log In to Message or Book Viewing</a>
+                    {% endif %}
+                </div>
+
+                {% if user.is_authenticated and user != property.owner %}
+                <div class="card card-body">
+                    <details>
+                        <summary class="text-sm fw-600 text-muted" style="cursor:pointer;">Report Suspicious or Inaccurate Listing</summary>
+                        <form method="post" action="{% url 'interactions:submit_report' property.pk %}" class="mt-2">
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <label class="form-label">Reason</label>
+                                {{ report_form.reason }}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Details</label>
+                                {{ report_form.details }}
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-sm btn-block">Submit Report</button>
+                        </form>
+                    </details>
+                </div>
+                {% endif %}
+            </aside>
+        </div>
+    </div>
+</section>
+
+<div class="lightbox-modal" id="lightboxModal">
+    <button type="button" class="lightbox-close" id="lightboxClose">&times;</button>
+    <img id="lightboxImage" src="" alt="Full Size Property Photo">
+</div>
+{% endblock %}

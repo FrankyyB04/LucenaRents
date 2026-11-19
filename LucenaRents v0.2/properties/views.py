@@ -1,0 +1,318 @@
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.decorators import active_user_required, verified_landlord_required
+from accounts.models import LUCENA_BARANGAYS
+from interactions.forms import ContactMessageForm, ReviewForm, ViewingRequestForm
+from interactions.models import Review
+from .forms import PropertyForm
+from .models import Property, PropertyImage, RecentlyViewed, SavedProperty
+
+
+def landing_view(request):
+    featured_properties = (
+        Property.objects.filter(is_published=True, landlord__is_account_suspended=False)
+        .select_related('landlord')
+        .prefetch_related('images', 'reviews')[:6]
+    )
+    saved_ids = set()
+    if request.user.is_authenticated:
+        saved_ids = set(SavedProperty.objects.filter(user=request.user).values_list('property_id', flat=True))
+
+    popular_barangays = [
+        'Ibabang Dupay', 'Gulang-Gulang', 'Cotta', 'Bocohan',
+        'Isabang', 'Mayao Crossing', 'Ibabang Iyam', 'Market View'
+    ]
+    return render(request, 'properties/landing.html', {
+        'featured_properties': featured_properties,
+        'saved_ids': saved_ids,
+        'popular_barangays': popular_barangays,
+        'total_listings': Property.objects.filter(is_published=True).count(),
+    })
+
+
+def timeline_view(request):
+    qs = (
+        Property.objects.filter(is_published=True, landlord__is_account_suspended=False)
+        .select_related('landlord')
+        .prefetch_related('images', 'reviews')
+    )
+
+    q = request.GET.get('q', '').strip()
+    barangay = request.GET.get('barangay', '').strip()
+    prop_type = request.GET.get('type', '').strip()
+    status = request.GET.get('status', '').strip()
+    min_price = request.GET.get('min_price', '').strip()
+    max_price = request.GET.get('max_price', '').strip()
+    bedrooms = request.GET.get('bedrooms', '').strip()
+    sort = request.GET.get('sort', 'newest').strip()
+
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q)
+            | Q(description__icontains=q)
+            | Q(barangay__icontains=q)
+            | Q(landmark__icontains=q)
+            | Q(street_address__icontains=q)
+        )
+    if barangay:
+        qs = qs.filter(barangay=barangay)
+    if prop_type:
+        qs = qs.filter(property_type=prop_type)
+    if status:
+        qs = qs.filter(availability_status=status)
+    if min_price.isdigit():
+        qs = qs.filter(monthly_rent__gte=int(min_price))
+    if max_price.isdigit():
+        qs = qs.filter(monthly_rent__lte=int(max_price))
+    if bedrooms.isdigit():
+        qs = qs.filter(bedrooms__gte=int(bedrooms))
+
+    if sort == 'price_asc':
+        qs = qs.order_by('monthly_rent', '-created_at')
+    elif sort == 'price_desc':
+        qs = qs.order_by('-monthly_rent', '-created_at')
+    elif sort == 'popular':
+        qs = qs.order_by('-views_count', '-created_at')
+    else:
+        qs = qs.order_by('-created_at')
+
+    paginator = Paginator(qs, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    saved_ids = set()
+    if request.user.is_authenticated:
+        saved_ids = set(SavedProperty.objects.filter(user=request.user).values_list('property_id', flat=True))
+
+    return render(request, 'properties/timeline.html', {
+        'page_obj': page_obj,
+        'saved_ids': saved_ids,
+        'barangays': LUCENA_BARANGAYS,
+        'property_types': Property.PropertyType.choices,
+        'statuses': Property.AvailabilityStatus.choices,
+        'filters': {
+            'q': q,
+            'barangay': barangay,
+            'type': prop_type,
+            'status': status,
+            'min_price': min_price,
+            'max_price': max_price,
+            'bedrooms': bedrooms,
+            'sort': sort,
+        },
+        'result_count': paginator.count,
+    })
+
+
+def property_detail_view(request, pk):
+    prop = get_object_or_404(
+        Property.objects.select_related('landlord').prefetch_related('images', 'reviews__reviewer'),
+        pk=pk,
+        is_published=True,
+    )
+
+    Property.objects.filter(pk=prop.pk).update(views_count=prop.views_count + 1)
+
+    is_saved = False
+    user_review = None
+    if request.user.is_authenticated:
+        is_saved = SavedProperty.objects.filter(user=request.user, property=prop).exists()
+        user_review = Review.objects.filter(property=prop, reviewer=request.user).first()
+        RecentlyViewed.objects.update_or_create(user=request.user, property=prop)
+        stale_ids = list(
+            RecentlyViewed.objects.filter(user=request.user).values_list('id', flat=True)[20:]
+        )
+        if stale_ids:
+            RecentlyViewed.objects.filter(id__in=stale_ids).delete()
+
+    viewing_form = ViewingRequestForm()
+    review_form = ReviewForm(instance=user_review)
+
+    return render(request, 'properties/detail.html', {
+        'property': prop,
+        'is_saved': is_saved,
+        'viewing_form': viewing_form,
+        'review_form': review_form,
+        'user_review': user_review,
+        'reviews': prop.reviews.select_related('reviewer').all(),
+    })
+
+
+@verified_landlord_required
+def property_create_view(request):
+    if request.method == 'POST':
+        form = PropertyForm(request.POST, request.FILES)
+        if form.is_valid():
+            prop = form.save(commit=False)
+            prop.landlord = request.user
+            if not prop.contact_phone:
+                prop.contact_phone = request.user.phone_number
+            prop.save()
+
+            photos = form.cleaned_data.get('photos') or []
+            for idx, img_file in enumerate(photos):
+                PropertyImage.objects.create(
+                    property=prop,
+                    image=img_file,
+                    is_primary=(idx == 0),
+                    order=idx,
+                )
+
+            messages.success(request, f"Your property '{prop.title}' is now live on the LucenaRents timeline!")
+            return redirect('properties:detail', pk=prop.pk)
+    else:
+        form = PropertyForm(initial={'barangay': request.user.barangay, 'contact_phone': request.user.phone_number})
+
+    return render(request, 'properties/form.html', {'form': form, 'is_edit': False})
+
+
+@verified_landlord_required
+def property_edit_view(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    if prop.landlord != request.user and not request.user.is_staff:
+        messages.error(request, "You do not have permission to edit this property.")
+        return redirect('properties:detail', pk=prop.pk)
+
+    if request.method == 'POST':
+        form = PropertyForm(request.POST, request.FILES, instance=prop)
+        if form.is_valid():
+            updated_prop = form.save()
+            photos = form.cleaned_data.get('photos') or []
+            existing_count = updated_prop.images.count()
+            for idx, img_file in enumerate(photos):
+                PropertyImage.objects.create(
+                    property=updated_prop,
+                    image=img_file,
+                    is_primary=(existing_count == 0 and idx == 0),
+                    order=existing_count + idx,
+                )
+            messages.success(request, "Property listing updated successfully.")
+            return redirect('properties:detail', pk=updated_prop.pk)
+    else:
+        form = PropertyForm(instance=prop)
+
+    return render(request, 'properties/form.html', {'form': form, 'property': prop, 'is_edit': True})
+
+
+@verified_landlord_required
+@require_POST
+def property_delete_view(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    if prop.landlord != request.user and not request.user.is_staff:
+        messages.error(request, "Unauthorized action.")
+        return redirect('properties:detail', pk=prop.pk)
+    title = prop.title
+    prop.delete()
+    messages.info(request, f"Listing '{title}' has been permanently deleted.")
+    return redirect('interactions:landlord_dashboard')
+
+
+@verified_landlord_required
+@require_POST
+def property_status_update_view(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    if prop.landlord != request.user and not request.user.is_staff:
+        messages.error(request, "Unauthorized action.")
+        return redirect('properties:detail', pk=prop.pk)
+    new_status = request.POST.get('availability_status')
+    if new_status in dict(Property.AvailabilityStatus.choices):
+        prop.availability_status = new_status
+        prop.save(update_fields=['availability_status', 'updated_at'])
+        messages.success(request, f"Status updated to {prop.get_availability_status_display()}.")
+    return redirect('interactions:landlord_dashboard')
+
+
+@verified_landlord_required
+@require_POST
+def property_image_delete_view(request, image_id):
+    img = get_object_or_404(PropertyImage, pk=image_id)
+    prop = img.property
+    if prop.landlord != request.user and not request.user.is_staff:
+        messages.error(request, "Unauthorized action.")
+        return redirect('properties:detail', pk=prop.pk)
+    was_primary = img.is_primary
+    img.delete()
+    if was_primary:
+        next_img = prop.images.first()
+        if next_img:
+            next_img.is_primary = True
+            next_img.save(update_fields=['is_primary'])
+    messages.info(request, "Photo removed from listing.")
+    return redirect('properties:edit', pk=prop.pk)
+
+
+@active_user_required
+@require_POST
+def toggle_save_view(request, pk):
+    prop = get_object_or_404(Property, pk=pk, is_published=True)
+    saved_obj, created = SavedProperty.objects.get_or_create(user=request.user, property=prop)
+    if not created:
+        saved_obj.delete()
+        saved = False
+    else:
+        saved = True
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'saved': saved, 'property_id': prop.pk})
+
+    messages.success(request, "Saved to your favorites!" if saved else "Removed from saved properties.")
+    return redirect(request.META.get('HTTP_REFERER', prop.get_absolute_url()))
+
+
+@active_user_required
+def saved_homes_view(request):
+    saved_entries = (
+        SavedProperty.objects.filter(user=request.user, property__is_published=True)
+        .select_related('property__landlord')
+        .prefetch_related('property__images', 'property__reviews')
+    )
+    saved_ids = {entry.property_id for entry in saved_entries}
+    return render(request, 'properties/saved.html', {
+        'saved_entries': saved_entries,
+        'saved_ids': saved_ids,
+        'barangays': LUCENA_BARANGAYS,
+        'property_types': Property.PropertyType.choices,
+    })
+
+
+@active_user_required
+def recently_viewed_view(request):
+    viewed_entries = (
+        RecentlyViewed.objects.filter(user=request.user, property__is_published=True)
+        .select_related('property__landlord')
+        .prefetch_related('property__images', 'property__reviews')
+    )
+    saved_ids = set(SavedProperty.objects.filter(user=request.user).values_list('property_id', flat=True))
+    return render(request, 'properties/recently_viewed.html', {
+        'viewed_entries': viewed_entries,
+        'saved_ids': saved_ids,
+        'barangays': LUCENA_BARANGAYS,
+        'property_types': Property.PropertyType.choices,
+    })
+
+
+def about_view(request):
+    return render(request, 'properties/about.html')
+
+
+def contact_view(request):
+    if request.method == 'POST':
+        form = ContactMessageForm(request.POST)
+        if form.is_valid():
+            msg_obj = form.save(commit=False)
+            if request.user.is_authenticated:
+                msg_obj.sender = request.user
+            msg_obj.save()
+            messages.success(request, "Thank you! Your message has been sent to the LucenaRents support team.")
+            return redirect('properties:contact')
+    else:
+        initial = {}
+        if request.user.is_authenticated:
+            initial = {'full_name': request.user.display_name, 'email': request.user.email}
+        form = ContactMessageForm(initial=initial)
+
+    return render(request, 'properties/contact.html', {'form': form})

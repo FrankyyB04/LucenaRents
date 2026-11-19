@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="auth-wrapper card card-body" style="padding:2.25rem;">
+        <h1 class="section-title mb-1">Create Your LucenaRents Account</h1>
+        <p class="section-subtitle mb-3">Join Lucena City's trusted rental community.</p>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.website_hp }}
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">First Name *</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}<div class="form-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name *</label>
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}<div class="form-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Username *</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Philippine Mobile Number *</label>
+                    {{ form.phone_number }}
+                    {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Email Address *</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<div class="form-error">{{ form.email.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{{ form.barangay.label }} *</label>
+                    {{ form.barangay }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">{{ form.account_intent.label }}</label>
+                <div style="background:var(--bg-subtle);padding:0.85rem;border-radius:var(--radius-md);display:flex;flex-direction:column;gap:0.45rem;">
+                    {% for radio in form.account_intent %}
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.88rem;cursor:pointer;">
+                            {{ radio.tag }} {{ radio.choice_label }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Strong Password *</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password *</label>
+                    {{ form.confirm_password }}
+                    {% if form.confirm_password.errors %}<div class="form-error">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+            <p class="form-help mb-2">Password must be at least 10 characters with uppercase, lowercase, number, and special symbol.</p>
+
+            <div class="form-group">
+                <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.86rem;cursor:pointer;">
+                    {{ form.terms_accepted }}
+                    <span>I agree to the LucenaRents Terms of Service, Privacy Policy, and honest listing guidelines.</span>
+                </label>
+                {% if form.terms_accepted.errors %}<div class="form-error">{{ form.terms_accepted.errors.0 }}</div>{% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+
+        <p class="text-sm text-muted mt-3" style="text-align:center;">
+            Already have an account? <a href="{% url 'accounts:login' %}" class="text-primary fw-700">Log In</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
