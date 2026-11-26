@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Recently Viewed — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="app-shell" id="appShell">
+  {% include 'includes/sidebar.html' %}
+
+  <div class="app-workspace">
+    <div class="workspace-header">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow">LUCENA CITY RENTALS</p>
+        <h1 class="workspace-title">Recently viewed</h1>
+        <p class="workspace-subtitle">Pick up where you left off and revisit homes you've explored.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.85rem;">
+        <span style="font-size:0.84rem;font-weight:700;color:var(--text-secondary);">{{ viewed_entries|length }} recently viewed home{{ viewed_entries|length|pluralize }}</span>
+        <a href="{% url 'properties:timeline' %}" class="btn btn-outline btn-sm">Back to timeline</a>
+      </div>
+    </div>
+
+    <div class="property-grid">
+      {% for entry in viewed_entries %}
+        {% include 'includes/property_card.html' with prop=entry.property index_num=forloop.counter %}
+      {% empty %}
+        <div class="surface-panel" style="grid-column:1 / -1;text-align:center;padding:3rem 1.5rem;">
+          <h3 style="margin:0 0 0.4rem;">Your browsing history is empty</h3>
+          <p style="color:var(--text-secondary);margin:0 0 1rem;">Homes you open will automatically appear here for easy comparison.</p>
+          <a href="{% url 'properties:timeline' %}" class="btn btn-primary btn-sm">Explore Rentals</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

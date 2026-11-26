@@ -1,0 +1,148 @@
+<aside class="app-sidebar" id="appSidebar">
+  <!-- Collapsed Icon Rail (visible only when sidebar is collapsed) -->
+  <div class="sidebar-collapsed-only">
+    <button type="button" class="sidebar-collapse-btn" id="sidebarExpandBtn" title="Expand sidebar" aria-label="Expand sidebar">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+    </button>
+    <a href="{% url 'properties:timeline' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'timeline' %}active{% endif %}" title="Browse Homes">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+    </a>
+    <a href="{% url 'interactions:inbox' %}" class="sidebar-rail-btn {% if 'messages' in request.path %}active{% endif %}" title="Messages">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </a>
+    <a href="{% url 'interactions:landlord_dashboard' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'landlord_dashboard' %}active{% endif %}" title="My Listings & Analytics">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+    </a>
+    <a href="{% url 'interactions:renter_dashboard' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'renter_dashboard' %}active{% endif %}" title="My Rentals & History">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+    </a>
+    <a href="{% url 'properties:saved' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'saved' %}active{% endif %}" title="Saved Homes">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    </a>
+    <a href="{% url 'properties:recently_viewed' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'recently_viewed' %}active{% endif %}" title="Recently Viewed">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </a>
+    {% if user.is_authenticated and user.is_staff %}
+    <a href="{% url 'interactions:admin_dashboard' %}" class="sidebar-rail-btn {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" title="Admin Command Center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </a>
+    {% endif %}
+    <a href="{% url 'properties:create' %}" class="sidebar-rail-btn primary-rail" title="List a Property">+</a>
+  </div>
+
+  <!-- Expanded Sidebar Content -->
+  <div class="sidebar-expanded-only">
+    <div class="sidebar-top-bar" style="margin-bottom:0.75rem;">
+      <span class="eyebrow" style="margin:0;">EXPLORE &amp; TOOLS</span>
+      <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+      </button>
+    </div>
+
+    <form method="get" action="{% url 'properties:timeline' %}">
+      {% if show_hidden %}<input type="hidden" name="show_hidden" value="1">{% endif %}
+      <div class="sidebar-search">
+        <span class="sidebar-search-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input type="text" name="q" value="{{ filters.q|default:'' }}" placeholder="Search homes">
+      </div>
+
+      <div style="margin-top:1.1rem;">
+        <h3 class="sidebar-section-title">Quick filters</h3>
+        <p class="sidebar-section-sub">Narrow your home search</p>
+
+        <select name="status" class="sidebar-select" onchange="this.form.submit()">
+          <option value="">Available now (All)</option>
+          <option value="AVAILABLE" {% if filters.status == 'AVAILABLE' %}selected{% endif %}>Available now</option>
+          <option value="RESERVED" {% if filters.status == 'RESERVED' %}selected{% endif %}>Reserved</option>
+          <option value="OCCUPIED" {% if filters.status == 'OCCUPIED' %}selected{% endif %}>Occupied</option>
+        </select>
+
+        <select name="max_price" class="sidebar-select" onchange="this.form.submit()">
+          <option value="">Budget (&#8369;)</option>
+          <option value="4000" {% if filters.max_price == '4000' %}selected{% endif %}>Up to &#8369;4,000 / mo</option>
+          <option value="7000" {% if filters.max_price == '7000' %}selected{% endif %}>Up to &#8369;7,000 / mo</option>
+          <option value="12000" {% if filters.max_price == '12000' %}selected{% endif %}>Up to &#8369;12,000 / mo</option>
+          <option value="20000" {% if filters.max_price == '20000' %}selected{% endif %}>Up to &#8369;20,000 / mo</option>
+        </select>
+
+        <select name="type" class="sidebar-select" onchange="this.form.submit()">
+          <option value="">Property type</option>
+          {% for code, label in property_types %}
+            <option value="{{ code }}" {% if filters.type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <select name="barangay" class="sidebar-select" onchange="this.form.submit()">
+          <option value="">Location (Barangay)</option>
+          {% for b_val, b_label in barangays %}
+            <option value="{{ b_val }}" {% if filters.barangay == b_val %}selected{% endif %}>{{ b_val }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+
+    <div style="margin-top:0.85rem;">
+      <h3 class="sidebar-section-title" style="margin-bottom:0.55rem;">Shortcuts</h3>
+      <div class="shortcut-list">
+        <a href="{% url 'interactions:inbox' %}" class="shortcut-link {% if 'messages' in request.path %}active{% endif %}">
+          <span class="shortcut-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Messages
+          </span>
+          {% if unread_messages_count > 0 %}
+            <span class="shortcut-pill">{{ unread_messages_count }}</span>
+          {% else %}
+            <span style="color:var(--text-secondary);">&rsaquo;</span>
+          {% endif %}
+        </a>
+
+        <a href="{% url 'interactions:landlord_dashboard' %}" class="shortcut-link {% if request.resolver_match.url_name == 'landlord_dashboard' %}active{% endif %}">
+          <span class="shortcut-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            My listings
+          </span>
+          <span style="color:var(--text-secondary);">&rsaquo;</span>
+        </a>
+
+        <a href="{% url 'interactions:renter_dashboard' %}" class="shortcut-link {% if request.resolver_match.url_name == 'renter_dashboard' %}active{% endif %}">
+          <span class="shortcut-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            My rentals
+          </span>
+          <span style="color:var(--text-secondary);">&rsaquo;</span>
+        </a>
+
+        <a href="{% url 'properties:saved' %}" class="shortcut-link {% if request.resolver_match.url_name == 'saved' %}active{% endif %}">
+          <span class="shortcut-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            Saved homes
+          </span>
+          <span style="color:var(--text-secondary);">&rsaquo;</span>
+        </a>
+
+        <a href="{% url 'properties:recently_viewed' %}" class="shortcut-link {% if request.resolver_match.url_name == 'recently_viewed' %}active{% endif %}">
+          <span class="shortcut-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Recently viewed
+          </span>
+          <span style="color:var(--text-secondary);">&rsaquo;</span>
+        </a>
+
+        {% if user.is_authenticated and user.is_staff %}
+        <a href="{% url 'interactions:admin_dashboard' %}" class="shortcut-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" style="border-color:rgba(185,45,75,0.35);">
+          <span class="shortcut-left" style="color:var(--primary-action);font-weight:700;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Admin panel
+          </span>
+          <span style="color:var(--primary-action);">&rsaquo;</span>
+        </a>
+        {% endif %}
+
+        <!-- List a property CTA positioned right next to the other shortcut buttons -->
+        <a href="{% url 'properties:create' %}" class="btn btn-primary btn-block" style="margin-top:0.35rem;">+ List a property</a>
+      </div>
+    </div>
+  </div>
+</aside>
