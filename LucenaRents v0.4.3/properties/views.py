@@ -1,8 +1,11 @@
+from urllib.parse import quote
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import active_user_required, verified_landlord_required
@@ -11,6 +14,62 @@ from interactions.forms import ContactMessageForm, ReviewForm, ViewingRequestFor
 from interactions.models import Review
 from .forms import PropertyForm
 from .models import HiddenListing, Property, PropertyImage, RecentlyViewed, SavedProperty
+
+
+# Geographic bounds & barangay coordinates strictly within Lucena City, Quezon
+LUCENA_MAP_BOUNDS = {
+    'south': 13.8850,
+    'west': 121.5550,
+    'north': 13.9950,
+    'east': 121.6750,
+}
+
+LUCENA_BARANGAY_COORDS = {
+    'Poblacion (Barangay 1-11)': (13.9373, 121.6174),
+    'Ibabang Dupay': (13.9395, 121.6295),
+    'Ilayang Dupay': (13.9490, 121.6260),
+    'Gulang-Gulang': (13.9545, 121.6155),
+    'Cotta': (13.9185, 121.6195),
+    'Bocohan': (13.9465, 121.5960),
+    'Isabang': (13.9440, 121.5790),
+    'Domoit': (13.9660, 121.5920),
+    'Dalahican': (13.9030, 121.6245),
+    'Mayao Crossing': (13.9485, 121.6460),
+    'Mayao Silangan': (13.9510, 121.6580),
+    'Mayao Kanluran': (13.9410, 121.6420),
+    'Mayao Castillo': (13.9270, 121.6465),
+    'Mayao Parada': (13.9340, 121.6540),
+    'Ibabang Iyam': (13.9335, 121.6065),
+    'Ilayang Iyam': (13.9445, 121.6060),
+    'Market View': (13.9325, 121.6225),
+    'Ransohan': (13.9140, 121.6030),
+    'Salinas': (13.9045, 121.6085),
+    'Talao-Talao': (13.9065, 121.6375),
+    'Barra': (13.9010, 121.6165),
+    'Ibabang Talim': (13.9220, 121.6315),
+    'Ilayang Talim': (13.9285, 121.6335),
+}
+
+
+def _is_within_lucena(lat, lng):
+    return (
+        LUCENA_MAP_BOUNDS['south'] <= lat <= LUCENA_MAP_BOUNDS['north']
+        and LUCENA_MAP_BOUNDS['west'] <= lng <= LUCENA_MAP_BOUNDS['east']
+    )
+
+
+def _resolve_lucena_location(prop):
+    if prop.latitude is not None and prop.longitude is not None:
+        lat = float(prop.latitude)
+        lng = float(prop.longitude)
+        if _is_within_lucena(lat, lng):
+            label = f"Brgy. {prop.barangay}" if prop.barangay != 'Other / Outside Lucena' else (prop.landmark or 'Lucena City')
+            return round(lat, 6), round(lng, 6), label
+
+    coords = LUCENA_BARANGAY_COORDS.get(prop.barangay)
+    if coords:
+        return coords[0], coords[1], f"Brgy. {prop.barangay}"
+    return None
 
 
 def landing_view(request):
@@ -29,6 +88,65 @@ def landing_view(request):
 
     featured_properties = qs.select_related('landlord').prefetch_related('images', 'reviews')[:6]
 
+    # Group available spaces in Lucena City by map location
+    available_qs = (
+        qs.filter(availability_status=Property.AvailabilityStatus.AVAILABLE)
+        .select_related('landlord')
+        .prefetch_related('images', 'reviews')
+    )
+    grouped_locations = {}
+    total_available_spaces = 0
+    placeholder_url = static('images/placeholder-1.jpg')
+
+    for prop in available_qs:
+        resolved = _resolve_lucena_location(prop)
+        if not resolved:
+            continue
+        lat, lng, location_label = resolved
+        key = (round(lat, 4), round(lng, 4))
+        total_available_spaces += 1
+
+        if key not in grouped_locations:
+            timeline_url = reverse('properties:timeline')
+            filter_url = f"{timeline_url}?barangay={quote(prop.barangay)}&status=AVAILABLE"
+            grouped_locations[key] = {
+                'id': f"lucena-loc-{len(grouped_locations) + 1}",
+                'lat': lat,
+                'lng': lng,
+                'location_name': location_label,
+                'barangay': prop.barangay,
+                'filter_url': filter_url,
+                'properties': [],
+            }
+
+        primary_img = prop.primary_image
+        image_url = primary_img.image.url if primary_img else placeholder_url
+
+        grouped_locations[key]['properties'].append({
+            'id': prop.pk,
+            'title': prop.title,
+            'property_type': prop.get_property_type_display(),
+            'barangay': prop.barangay,
+            'street_address': prop.street_address,
+            'landmark': prop.landmark or '',
+            'monthly_rent': f"{prop.monthly_rent:,.0f}",
+            'bedrooms': prop.bedrooms,
+            'bathrooms': prop.bathrooms,
+            'floor_area_sqm': prop.floor_area_sqm,
+            'landlord_name': prop.landlord.display_name,
+            'landlord_url': reverse('accounts:public_profile', kwargs={'username': prop.landlord.username}),
+            'landlord_verified': prop.landlord.is_verified_lister,
+            'average_rating': str(prop.average_rating) if prop.average_rating else 'New',
+            'image_url': image_url,
+            'fallback_image_url': placeholder_url,
+            'detail_url': prop.get_absolute_url(),
+        })
+
+    map_locations = []
+    for loc in grouped_locations.values():
+        loc['count'] = len(loc['properties'])
+        map_locations.append(loc)
+
     popular_barangays = [
         'Ibabang Dupay', 'Gulang-Gulang', 'Cotta', 'Bocohan',
         'Isabang', 'Mayao Crossing', 'Ibabang Iyam', 'Market View'
@@ -38,6 +156,8 @@ def landing_view(request):
         'saved_ids': saved_ids,
         'popular_barangays': popular_barangays,
         'total_listings': qs.count(),
+        'map_locations': map_locations,
+        'total_available_spaces': total_available_spaces,
     })
 
 

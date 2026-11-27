@@ -2,6 +2,15 @@
 {% load static %}
 {% block title %}LucenaRents — Find Your Next Home in Lucena City{% endblock %}
 
+{% block extra_css %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""
+>
+{% endblock %}
+
 {% block content %}
 <section class="hero-banner" style="background-image: url('{% static 'images/hero-bg.jpg' %}');">
   <div class="container">
@@ -77,8 +86,80 @@
         <p style="color:var(--text-secondary);">No properties published yet. Log in as a verified landlord to list the first home!</p>
       {% endfor %}
     </div>
+
+    <!-- Interactive Lucena City Availability Map -->
+    <div class="lucena-map-section">
+      <div class="section-header-row" style="margin-bottom:1.25rem;">
+        <div>
+          <div class="coral-dash"></div>
+          <p class="eyebrow eyebrow-crimson">Interactive Lucena City Map</p>
+          <h2 class="section-title">Explore Available Spaces on the Map</h2>
+          <p class="section-desc">
+            Hover over any house marker in Lucena City to highlight the area, or click it to view all available rental spaces in that location.
+          </p>
+        </div>
+        <div class="lucena-map-toolbar">
+          <span class="lucena-map-badge">
+            <span class="lucena-map-badge-dot"></span>
+            {{ total_available_spaces }} Available Space{{ total_available_spaces|pluralize }} &bull; {{ map_locations|length }} Location{{ map_locations|length|pluralize }}
+          </span>
+          <button type="button" id="resetLucenaMapBtn" class="btn btn-outline btn-sm">Reset Lucena View</button>
+        </div>
+      </div>
+
+      <div class="lucena-map-shell">
+        <div id="lucenaLandingMap" class="lucena-map-canvas" role="region" aria-label="Interactive map of available rental spaces in Lucena City"></div>
+
+        {% if not map_locations %}
+          <div class="lucena-map-empty-overlay">
+            <p style="margin:0;font-weight:700;color:var(--text-primary);">No available spaces plotted in Lucena City right now.</p>
+            <p style="margin:0.25rem 0 0;font-size:0.84rem;color:var(--text-secondary);">Check back soon or browse all published listings on the rentals timeline.</p>
+          </div>
+        {% endif %}
+
+        <div class="lucena-map-legend">
+          <div class="lucena-map-legend-item">
+            <span class="lucena-legend-house-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20h14V9.5"></path>
+                <path d="M9.5 20v-6h5v6"></path>
+              </svg>
+            </span>
+            <span>Location with available spaces (click house icon for cards)</span>
+          </div>
+          <span class="lucena-map-scope-tag">Map view restricted to Lucena City, Quezon</span>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
+
+<!-- Pop-Up Frame for Available Spaces at Clicked Map Location -->
+<div class="modal-backdrop" id="lucenaMapModal" role="dialog" aria-modal="true" aria-labelledby="lucenaMapModalTitle">
+  <div class="modal-dialog lucena-map-modal-dialog">
+    <div class="lucena-map-modal-header">
+      <div>
+        <div class="coral-dash" style="margin-bottom:0.45rem;"></div>
+        <p class="eyebrow eyebrow-crimson" style="margin-bottom:0.2rem;">LUCENA CITY &bull; AVAILABLE SPACES</p>
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+          <h3 id="lucenaMapModalTitle" style="margin:0;font-size:1.35rem;font-weight:800;color:var(--text-primary);">Brgy. Ibabang Dupay</h3>
+          <span id="lucenaMapModalCount" class="status-pill status-available">1 Available Space</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <a id="lucenaMapModalTimelineLink" href="{% url 'properties:timeline' %}" class="btn btn-soft btn-sm">View in Rentals &rarr;</a>
+        <button type="button" class="modal-close-btn" style="position:static;" data-close-modal aria-label="Close popup">&times;</button>
+      </div>
+    </div>
+
+    <div class="lucena-map-modal-body">
+      <div id="lucenaMapModalCards" class="lucena-map-cards-grid"></div>
+    </div>
+  </div>
+</div>
+
+{{ map_locations|json_script:"lucenaMapLocationsData" }}
 
 <section class="editorial-band">
   <div class="container">
@@ -105,4 +186,12 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
 {% endblock %}

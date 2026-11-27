@@ -2345,3 +2345,260 @@ main {
 .detail-card-shell {
   overflow: hidden;
 }
+
+
+/* =========================================================
+   v0.4.3 Landing Page Interactive Lucena Map & Popup Cards
+   ========================================================= */
+.lucena-map-section {
+  margin-top: 3.5rem;
+  padding-top: 2.75rem;
+  border-top: 1px solid var(--border-default);
+}
+
+.lucena-map-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.lucena-map-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--soft-brand);
+  color: var(--primary-action);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lucena-map-badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--brand-coral);
+  box-shadow: 0 0 0 3px rgba(255, 87, 117, 0.25);
+}
+
+.lucena-map-shell {
+  position: relative;
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-subtle);
+}
+
+.lucena-map-canvas {
+  width: 100%;
+  height: 470px;
+  z-index: 1;
+  background-color: #EAE7E3;
+}
+
+.lucena-map-empty-overlay {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 420;
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 0.85rem 1.25rem;
+  text-align: center;
+  box-shadow: var(--shadow-small);
+  max-width: calc(100% - 2rem);
+}
+
+.lucena-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 1.2rem;
+  background-color: var(--surface-white);
+  border-top: 1px solid var(--border-default);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.lucena-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lucena-legend-house-chip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--primary-action);
+  color: var(--surface-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(185, 45, 75, 0.28);
+}
+
+.lucena-map-scope-tag {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Custom Leaflet House Marker (inner element animated so Leaflet translate3d stays locked) */
+.lr-leaflet-house-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+.lr-house-marker {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--brand-coral) 0%, var(--primary-action) 100%);
+  color: var(--surface-white);
+  border: 3px solid var(--surface-white);
+  box-shadow: 0 6px 16px rgba(185, 45, 75, 0.34), 0 0 0 0 rgba(255, 87, 117, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform-origin: center bottom;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              background 0.22s ease;
+}
+
+.lr-house-marker svg {
+  width: 21px;
+  height: 21px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lr-house-marker:hover,
+.lr-house-marker.is-hovered {
+  transform: translateY(-5px) scale(1.15);
+  background: linear-gradient(145deg, #FF6B85 0%, #D13355 100%);
+  box-shadow: 0 12px 24px rgba(185, 45, 75, 0.42), 0 0 0 8px rgba(255, 87, 117, 0.24);
+}
+
+.lr-house-marker:hover svg,
+.lr-house-marker.is-hovered svg {
+  transform: scale(1.06);
+}
+
+.lr-house-marker:active {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.lr-house-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background-color: var(--inverse-bg);
+  color: var(--surface-white);
+  border: 2px solid var(--surface-white);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.lr-map-tooltip.leaflet-tooltip {
+  background-color: var(--inverse-bg);
+  color: var(--surface-white);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0.42rem 0.72rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.25);
+}
+
+.lr-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: var(--inverse-bg);
+}
+
+/* Pop-Up Frame Modal for Clicked Map Location */
+.lucena-map-modal-dialog {
+  max-width: 920px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+}
+
+.lucena-map-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.4rem 1.65rem 1.15rem;
+  background-color: var(--surface-white);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.lucena-map-modal-body {
+  padding: 1.4rem 1.65rem 1.65rem;
+  background-color: var(--surface-page);
+  overflow-y: auto;
+}
+
+.lucena-map-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.lucena-map-cards-grid.single-card {
+  grid-template-columns: minmax(0, 440px);
+  justify-content: center;
+}
+
+.lucena-map-prop-card .card-media {
+  height: 185px;
+}
+
+.lucena-map-prop-specs {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .lucena-map-canvas {
+    height: 360px;
+  }
+  .lucena-map-cards-grid,
+  .lucena-map-cards-grid.single-card {
+    grid-template-columns: 1fr;
+  }
+  .lucena-map-modal-header,
+  .lucena-map-modal-body {
+    padding: 1.1rem 1.15rem;
+  }
+}

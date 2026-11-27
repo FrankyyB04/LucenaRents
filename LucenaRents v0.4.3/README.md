@@ -1,8 +1,8 @@
-# LucenaRents v0.4.2 — Lucena City Rental Marketplace
+# LucenaRents v0.4.3 — Lucena City Rental Marketplace
 
-Built directly on top of **LucenaRents v0.3**, preserving all existing models, database records, photo sliders, collapsible sticky timeline sidebar, dual Renter/Lister reputation system, in-chat ratings, and privacy/blocking controls while introducing **v0.4.2** enhancements:
+Built directly on top of **LucenaRents v0.3**, preserving all existing models, database records, photo sliders, collapsible sticky timeline sidebar, dual Renter/Lister reputation system, in-chat ratings, and privacy/blocking controls while introducing **v0.4.3** enhancements:
 
-## What's New in v0.4.2
+## What's New in v0.4.3
 1. **Member / Admin Portal Mode Switcher (`/accounts/login/` & `/accounts/admin-login/`)**:
    - Seamless toggle between **Member Log In** and **Admin Portal** directly on the login screen.
    - Enforces staff/superuser permission checks and routes administrators straight to the Admin Command Center.
@@ -22,3 +22,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 *(Optional: run `python manage.py seed_lucenarents` to re-populate demo Lucena City listings.)*
+
+## What's New in v0.4.3
+- **Interactive Lucena City Landing Map (`/`):** Added an interactive Leaflet map directly below **Recently Listed Spaces** restricted strictly to Lucena City bounds (`13.8850°N–13.9950°N`, `121.5550°E–121.6750°E`).
+- **Animated House Markers & Location Pop-Up Cards:** Plots custom coral-crimson house icons at Lucena locations with available spaces, complete with smooth lift/scale hover animations, hover tooltips, and a modal pop-up frame displaying all available property cards at the clicked location.

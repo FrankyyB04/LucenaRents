@@ -252,4 +252,203 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => alertEl.remove(), 260);
     }, 5500);
   });
+
+  // 14. Landing Page Interactive Lucena City Map & Location Popup Cards
+  const mapEl = document.getElementById('lucenaLandingMap');
+  const mapDataEl = document.getElementById('lucenaMapLocationsData');
+  const mapModal = document.getElementById('lucenaMapModal');
+  if (mapEl && mapDataEl && typeof L !== 'undefined') {
+    let locations = [];
+    try {
+      locations = JSON.parse(mapDataEl.textContent || '[]');
+    } catch {
+      locations = [];
+    }
+
+    const lucenaCenter = [13.9373, 121.6174];
+    const lucenaBounds = L.latLngBounds(
+      [13.8850, 121.5550], // Southwest Lucena City
+      [13.9950, 121.6750]  // Northeast Lucena City
+    );
+
+    const map = L.map(mapEl, {
+      center: lucenaCenter,
+      zoom: 13,
+      minZoom: 12,
+      maxZoom: 18,
+      maxBounds: lucenaBounds,
+      maxBoundsViscosity: 1.0,
+      scrollWheelZoom: false,
+    });
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &bull; Lucena City, Quezon',
+      maxZoom: 19,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }).addTo(map);
+
+    // Subtle Lucena City focus perimeter
+    L.rectangle(lucenaBounds, {
+      color: '#B92D4B',
+      weight: 1.5,
+      opacity: 0.35,
+      fill: false,
+      dashArray: '6, 6',
+      interactive: false,
+    }).addTo(map);
+
+    const escapeHtml = (str) => {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    };
+
+    const modalTitleEl = document.getElementById('lucenaMapModalTitle');
+    const modalCountEl = document.getElementById('lucenaMapModalCount');
+    const modalTimelineLink = document.getElementById('lucenaMapModalTimelineLink');
+    const modalCardsEl = document.getElementById('lucenaMapModalCards');
+
+    const openLocationPopup = (loc) => {
+      if (!mapModal || !modalCardsEl) return;
+      if (modalTitleEl) modalTitleEl.textContent = loc.location_name;
+      if (modalCountEl) {
+        modalCountEl.textContent = `${loc.count} Available ${loc.count === 1 ? 'Space' : 'Spaces'}`;
+      }
+      if (modalTimelineLink && loc.filter_url) {
+        modalTimelineLink.href = loc.filter_url;
+      }
+
+      modalCardsEl.classList.toggle('single-card', loc.properties.length === 1);
+      modalCardsEl.innerHTML = loc.properties.map((p, idx) => {
+        const badgeNum = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
+        const verifiedHtml = p.landlord_verified
+          ? '<span style="color:var(--primary-action);font-weight:800;" title="Verified Lister">&#10003;</span>'
+          : '';
+        const landmarkHtml = p.landmark
+          ? ` &bull; ${escapeHtml(p.landmark)}`
+          : '';
+
+        return `
+          <article class="property-card lucena-map-prop-card">
+            <a href="${escapeHtml(p.detail_url)}" class="card-stretched-link" aria-label="View ${escapeHtml(p.title)}"></a>
+            <div class="card-media">
+              <span class="card-index-badge">${badgeNum}</span>
+              <div class="card-slides" style="display:block;">
+                <img
+                  src="${escapeHtml(p.image_url)}"
+                  onerror="this.onerror=null;this.src='${escapeHtml(p.fallback_image_url)}';"
+                  alt="${escapeHtml(p.title)}"
+                  class="card-slide active"
+                >
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-meta-top">
+                <span class="card-type-label">${escapeHtml(p.property_type)}</span>
+                <span class="status-pill status-available">Available</span>
+              </div>
+              <h3 class="card-title">
+                <a href="${escapeHtml(p.detail_url)}">${escapeHtml(p.title)}</a>
+              </h3>
+              <p class="card-location" style="margin-bottom:0.3rem;">
+                ${escapeHtml(p.street_address)}, Brgy. ${escapeHtml(p.barangay)}${landmarkHtml}
+              </p>
+              <div class="lucena-map-prop-specs">
+                <span>${escapeHtml(p.bedrooms)} BR</span>
+                <span>&bull;</span>
+                <span>${escapeHtml(p.bathrooms)} CR</span>
+                <span>&bull;</span>
+                <span>${escapeHtml(p.floor_area_sqm)} sqm</span>
+              </div>
+              <p style="font-size:0.76rem;color:var(--text-secondary);margin:0 0 0.85rem;">
+                Listed by <a href="${escapeHtml(p.landlord_url)}" class="card-landlord-link" style="font-weight:700;color:var(--text-primary);">${escapeHtml(p.landlord_name)}</a> ${verifiedHtml}
+              </p>
+              <div class="card-footer-row">
+                <div class="card-price">
+                  &#8369;${escapeHtml(p.monthly_rent)} <span>/ month</span>
+                </div>
+                <div class="card-rating">
+                  <span class="star-accent">&#9733;</span> ${escapeHtml(p.average_rating)}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      mapModal.classList.add('open');
+    };
+
+    const markerGroup = L.featureGroup();
+
+    locations.forEach((loc) => {
+      const countBadge = loc.count > 1
+        ? `<span class="lr-house-count-badge">${loc.count}</span>`
+        : '';
+
+      const houseIcon = L.divIcon({
+        className: 'lr-leaflet-house-icon',
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        tooltipAnchor: [0, -24],
+        html: `
+          <div class="lr-house-marker" role="button" tabindex="0" aria-label="${escapeHtml(loc.location_name)} — ${loc.count} available spaces">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20h14V9.5"></path>
+              <path d="M9.5 20v-6h5v6"></path>
+            </svg>
+            ${countBadge}
+          </div>
+        `,
+      });
+
+      const marker = L.marker([loc.lat, loc.lng], { icon: houseIcon });
+      marker.bindTooltip(
+        `${escapeHtml(loc.location_name)} &bull; ${loc.count} available ${loc.count === 1 ? 'space' : 'spaces'}`,
+        { direction: 'top', className: 'lr-map-tooltip', opacity: 1 }
+      );
+
+      marker.on('mouseover', () => {
+        const el = marker.getElement();
+        const inner = el && el.querySelector('.lr-house-marker');
+        if (inner) inner.classList.add('is-hovered');
+      });
+
+      marker.on('mouseout', () => {
+        const el = marker.getElement();
+        const inner = el && el.querySelector('.lr-house-marker');
+        if (inner) inner.classList.remove('is-hovered');
+      });
+
+      marker.on('click', () => {
+        openLocationPopup(loc);
+      });
+
+      marker.addTo(markerGroup);
+    });
+
+    markerGroup.addTo(map);
+
+    const fitLucenaMarkers = () => {
+      if (locations.length > 0) {
+        map.fitBounds(markerGroup.getBounds().pad(0.25), { maxZoom: 14 });
+      } else {
+        map.setView(lucenaCenter, 13);
+      }
+    };
+
+    fitLucenaMarkers();
+
+    const resetBtn = document.getElementById('resetLucenaMapBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', fitLucenaMarkers);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mapModal.classList.contains('open')) {
+        mapModal.classList.remove('open');
+      }
+    });
+  }
 });
