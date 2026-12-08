@@ -121,8 +121,13 @@
       {% endfor %}
 
       {% if upcoming_viewing %}
-        <div style="align-self:center;padding:0.45rem 1rem;border-radius:var(--radius-pill);border:1px solid var(--border-default);background:var(--surface-white);font-size:0.76rem;color:var(--text-secondary);">
-          Viewing planned &bull; {{ upcoming_viewing.preferred_date|date:"M d, Y" }} at {{ upcoming_viewing.preferred_time }}
+        <div class="chat-viewing-banner">
+          <strong>Viewing {{ upcoming_viewing.get_status_display }}</strong> &bull; {{ upcoming_viewing.preferred_date|date:"M d, Y" }} at {{ upcoming_viewing.preferred_time }}
+        </div>
+      {% elif user == conversation.renter and conversation.deal_stage != 'INQUIRY' and conversation.deal_stage != 'CLOSED' %}
+        <div class="chat-viewing-banner">
+          <span>Lister replied! Ready to visit?</span>
+          <a href="{{ conversation.property.get_absolute_url }}#viewing-section" style="font-weight:700;margin-left:0.35rem;">Request a Viewing &rarr;</a>
         </div>
       {% endif %}
     </div>

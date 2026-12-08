@@ -60,26 +60,6 @@
 </section>
 
 <div class="page-container">
-  <!-- Popular Barangays -->
-  <section style="margin-bottom:2.75rem;">
-    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
-      <div>
-        <div class="coral-dash"></div>
-        <p class="eyebrow">NEIGHBORHOODS</p>
-        <h2 style="font-size:1.45rem;font-weight:800;margin:0;">Explore by Lucena Barangay</h2>
-      </div>
-      <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">View all barangays &rarr;</a>
-    </div>
-
-    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
-      {% for b in popular_barangays %}
-        <a href="{% url 'properties:timeline' %}?barangay={{ b|urlencode }}" class="pill-chip" style="padding:0.5rem 0.95rem;font-size:0.82rem;">
-          Brgy. {{ b }}
-        </a>
-      {% endfor %}
-    </div>
-  </section>
-
   <!-- Featured Listings -->
   <section style="margin-bottom:2.75rem;">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.15rem;flex-wrap:wrap;gap:0.75rem;">

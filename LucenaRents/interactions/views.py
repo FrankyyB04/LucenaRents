@@ -485,16 +485,48 @@ def request_viewing_view(request, property_id):
         messages.error(request, "Cannot request a viewing while a block is active.")
         return redirect('properties:detail', pk=prop.pk)
 
+    # Require an active conversation where the landlord has replied at least once
+    conv = Conversation.objects.filter(property=prop, renter=request.user).first()
+    if not conv or not conv.messages.filter(sender=prop.landlord).exists():
+        messages.warning(
+            request,
+            "Please message the lister and wait for their reply before requesting a property viewing."
+        )
+        return redirect('properties:detail', pk=prop.pk)
+
+    # Prevent multiple simultaneous active requests from the same renter
+    already_active = ViewingRequest.objects.filter(
+        property=prop,
+        renter=request.user,
+        status__in=[ViewingRequest.Status.PENDING, ViewingRequest.Status.APPROVED],
+    ).exists()
+    if already_active:
+        messages.info(request, "You already have an active viewing request for this property.")
+        return redirect('properties:detail', pk=prop.pk)
+
     form = ViewingRequestForm(request.POST)
     if form.is_valid():
         vr = form.save(commit=False)
+
+        # Prevent booking a date/time slot already approved for another renter
+        slot_taken = ViewingRequest.objects.filter(
+            property=prop,
+            preferred_date=vr.preferred_date,
+            preferred_time=vr.preferred_time,
+            status=ViewingRequest.Status.APPROVED,
+        ).exists()
+        if slot_taken:
+            messages.error(
+                request,
+                f"{vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time} is already booked. Please choose another schedule."
+            )
+            return redirect('properties:detail', pk=prop.pk)
+
         vr.property = prop
         vr.renter = request.user
         vr.save()
 
-        conv, _ = Conversation.objects.get_or_create(property=prop, renter=request.user, defaults={'landlord': prop.landlord})
-        conv.deal_stage = Conversation.DealStage.VIEWING_ARRANGED
-        conv.save(update_fields=['deal_stage', 'updated_at'])
+        conv.save(update_fields=['updated_at'])
 
         Message.objects.create(
             conversation=conv,
@@ -507,7 +539,7 @@ def request_viewing_view(request, property_id):
             message=f"{request.user.display_name} requested to view '{prop.title}' on {vr.preferred_date}.",
             link="/dashboard/landlord/?tab=viewings"
         )
-        messages.success(request, "Viewing request sent to the lister!")
+        messages.success(request, "Viewing request sent! Waiting for the lister's confirmation.")
     else:
         for err in form.errors.values():
             messages.error(request, err[0])
@@ -520,9 +552,35 @@ def manage_viewing_view(request, viewing_id):
     vr = get_object_or_404(ViewingRequest, pk=viewing_id, property__landlord=request.user)
     decision = request.POST.get('status')
     if decision in ('APPROVED', 'DECLINED', 'COMPLETED'):
+        if decision == 'APPROVED':
+            conflict = ViewingRequest.objects.filter(
+                property=vr.property,
+                preferred_date=vr.preferred_date,
+                preferred_time=vr.preferred_time,
+                status=ViewingRequest.Status.APPROVED,
+            ).exclude(pk=vr.pk).exists()
+            if conflict:
+                messages.error(
+                    request,
+                    f"Another viewing is already approved on {vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time}."
+                )
+                return redirect('/dashboard/landlord/?tab=viewings')
+
         vr.status = decision
         vr.landlord_note = request.POST.get('landlord_note', '')[:250]
         vr.save(update_fields=['status', 'landlord_note'])
+
+        conv = Conversation.objects.filter(property=vr.property, renter=vr.renter).first()
+        if conv:
+            if decision == 'APPROVED':
+                conv.deal_stage = Conversation.DealStage.VIEWING_ARRANGED
+                conv.save(update_fields=['deal_stage', 'updated_at'])
+            Message.objects.create(
+                conversation=conv,
+                sender=request.user,
+                body=f"Viewing request for {vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time} was marked {vr.get_status_display()}."
+            )
+
         Notification.objects.create(
             recipient=vr.renter,
             title=f"Viewing Request {vr.get_status_display()}",

@@ -208,34 +208,107 @@
           {% elif is_blocked_with_landlord %}
             <div class="alert alert-warning" style="margin:0;">Messaging and viewing requests are unavailable due to an active user block.</div>
           {% else %}
-            <form method="post" action="{% url 'interactions:start_conversation' property.pk %}" style="margin-bottom:0.85rem;">
-              {% csrf_token %}
-              <div class="form-group" style="margin-bottom:0.55rem;">
-                <textarea name="initial_message" rows="2" placeholder="Hi {{ property.landlord.first_name|default:property.landlord.username }}, is this unit still available?"></textarea>
+            <!-- Step 1: Inquiry Chat -->
+            <div style="margin-bottom:1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+                <span class="viewing-step-pill">Step 1 &bull; Chat First</span>
+                {% if user_conversation %}
+                  <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" style="font-size:0.76rem;font-weight:700;">Open Thread &rarr;</a>
+                {% endif %}
               </div>
-              <button type="submit" class="btn btn-primary btn-block">Message Lister</button>
-            </form>
-
-            <div style="padding-top:0.95rem;border-top:1px solid var(--border-default);">
-              <h4 style="margin:0 0 0.65rem;font-size:0.92rem;">Schedule a Property Viewing</h4>
-              <form method="post" action="{% url 'interactions:request_viewing' property.pk %}">
+              <form method="post" action="{% url 'interactions:start_conversation' property.pk %}">
                 {% csrf_token %}
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label>Preferred Date</label>
-                    {{ viewing_form.preferred_date }}
-                  </div>
-                  <div class="form-group">
-                    <label>Time</label>
-                    {{ viewing_form.preferred_time }}
-                  </div>
+                <div class="form-group" style="margin-bottom:0.55rem;">
+                  <textarea name="initial_message" rows="2" placeholder="Hi {{ property.landlord.first_name|default:property.landlord.username }}, is this unit still available for viewing?"></textarea>
                 </div>
-                <div class="form-group">
-                  <label>Notes (optional)</label>
-                  {{ viewing_form.notes }}
-                </div>
-                <button type="submit" class="btn btn-soft btn-block btn-sm">Request Viewing</button>
+                <button type="submit" class="btn btn-primary btn-block">
+                  {% if has_started_chat %}Send Follow-Up Message{% else %}Message Lister{% endif %}
+                </button>
               </form>
+            </div>
+
+            <!-- Step 2: Property Viewing (Unlocked after Lister Replies) -->
+            <div id="viewing-section" style="padding-top:1rem;border-top:1px solid var(--border-default);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;gap:0.5rem;">
+                <h4 style="margin:0;font-size:0.92rem;">Schedule a Property Viewing</h4>
+                {% if active_viewing %}
+                  <span class="status-pill {% if active_viewing.status == 'APPROVED' %}status-available{% else %}status-reserved{% endif %}">
+                    {{ active_viewing.get_status_display }}
+                  </span>
+                {% elif can_request_viewing %}
+                  <span class="viewing-step-pill viewing-step-unlocked">&#10003; Unlocked</span>
+                {% else %}
+                  <span class="viewing-step-pill viewing-step-locked">&#128274; Step 2</span>
+                {% endif %}
+              </div>
+
+              {% if active_viewing %}
+                <div class="viewing-status-card">
+                  <div style="font-weight:800;font-size:0.88rem;color:var(--text-primary);margin-bottom:0.2rem;">
+                    {{ active_viewing.preferred_date|date:"M d, Y" }} &bull; {{ active_viewing.preferred_time }}
+                  </div>
+                  <p style="margin:0 0 0.65rem;font-size:0.78rem;color:var(--text-secondary);">
+                    {% if active_viewing.status == 'APPROVED' %}
+                      Your visit is confirmed with {{ property.landlord.display_name }}.
+                    {% else %}
+                      Waiting for {{ property.landlord.display_name }} to confirm your requested schedule.
+                    {% endif %}
+                  </p>
+                  {% if user_conversation %}
+                    <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" class="btn btn-outline btn-block btn-sm">View Details in Messages</a>
+                  {% endif %}
+                </div>
+
+              {% elif can_request_viewing %}
+                {% if approved_slots %}
+                  <div class="viewing-taken-list">
+                    <strong>Unavailable slots:</strong>
+                    {% for slot in approved_slots %}
+                      <span>{{ slot.preferred_date|date:"M d" }} ({{ slot.preferred_time }})</span>{% if not forloop.last %}, {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'interactions:request_viewing' property.pk %}">
+                  {% csrf_token %}
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label>Preferred Date</label>
+                      {{ viewing_form.preferred_date }}
+                    </div>
+                    <div class="form-group">
+                      <label>Time</label>
+                      {{ viewing_form.preferred_time }}
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Notes (optional)</label>
+                    {{ viewing_form.notes }}
+                  </div>
+                  <button type="submit" class="btn btn-soft btn-block btn-sm">Request Viewing</button>
+                </form>
+
+              {% else %}
+                <div class="viewing-lock-card">
+                  <div class="viewing-lock-title">
+                    {% if has_started_chat %}
+                      Waiting for lister's reply
+                    {% else %}
+                      Message the lister first to unlock
+                    {% endif %}
+                  </div>
+                  <p class="viewing-lock-text">
+                    {% if has_started_chat %}
+                      Once {{ property.landlord.first_name|default:property.landlord.username }} replies to your inquiry in Messages, you can pick a viewing date and time right here.
+                    {% else %}
+                      Ask about unit availability, house rules, or move-in dates above. Viewing schedules unlock as soon as the lister replies.
+                    {% endif %}
+                  </p>
+                  {% if has_started_chat and user_conversation %}
+                    <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" class="btn btn-outline btn-block btn-sm" style="margin-top:0.65rem;">Go to Conversation</a>
+                  {% endif %}
+                </div>
+              {% endif %}
             </div>
           {% endif %}
         {% else %}

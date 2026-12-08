@@ -3647,3 +3647,83 @@ a.pill-chip:hover {
     height: 270px;
   }
 }
+
+
+/* =========================================================
+   Chat-Unlocked Viewing Request UI Components
+   ========================================================= */
+
+.viewing-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background-color: var(--surface-page);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+}
+
+.viewing-step-unlocked {
+  background-color: #ECFDF5;
+  color: var(--success);
+  border-color: #A7F3D0;
+}
+
+.viewing-step-locked {
+  background-color: var(--soft-brand);
+  color: var(--primary-action);
+  border-color: rgba(185, 45, 75, 0.2);
+}
+
+.viewing-lock-card {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-page);
+  border: 1px dashed var(--border-default);
+}
+
+.viewing-lock-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.viewing-lock-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.viewing-status-card {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--soft-brand);
+  border: 1px solid rgba(185, 45, 75, 0.22);
+}
+
+.viewing-taken-list {
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.chat-viewing-banner {
+  align-self: center;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(185, 45, 75, 0.25);
+  background-color: var(--soft-brand);
+  color: var(--primary-action);
+  font-size: 0.76rem;
+}

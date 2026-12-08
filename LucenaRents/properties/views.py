@@ -7,12 +7,13 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import active_user_required, renter_required, verified_landlord_required
 from accounts.models import LUCENA_BARANGAYS
 from interactions.forms import ContactMessageForm, ReviewForm, ViewingRequestForm
-from interactions.models import Review
+from interactions.models import Review, ViewingRequest, Conversation
 from .forms import PropertyForm
 from .models import HiddenListing, Property, PropertyImage, RecentlyViewed, SavedProperty
 
@@ -148,14 +149,9 @@ def landing_view(request):
         loc['count'] = len(loc['properties'])
         map_locations.append(loc)
 
-    popular_barangays = [
-        'Ibabang Dupay', 'Gulang-Gulang', 'Cotta', 'Bocohan',
-        'Isabang', 'Mayao Crossing', 'Ibabang Iyam', 'Market View'
-    ]
     return render(request, 'properties/landing.html', {
         'featured_properties': featured_properties,
         'saved_ids': saved_ids,
-        'popular_barangays': popular_barangays,
         'total_listings': qs.count(),
         'map_locations': map_locations,
         'total_available_spaces': total_available_spaces,
@@ -279,6 +275,11 @@ def property_detail_view(request, pk):
     is_blocked_with_landlord = False
     is_blocked_by_me = False
     user_review = None
+    has_started_chat = False
+    can_request_viewing = False
+    active_viewing = None
+    user_conversation = None
+
     if request.user.is_authenticated:
         if request.user.is_renter_role:
             is_saved = SavedProperty.objects.filter(user=request.user, property=prop).exists()
@@ -293,6 +294,32 @@ def property_detail_view(request, pk):
         is_blocked_by_me = request.user.has_blocked(prop.landlord)
         user_review = Review.objects.filter(property=prop, reviewer=request.user).first()
 
+        if request.user != prop.landlord and not is_blocked_with_landlord:
+            user_conversation = Conversation.objects.filter(property=prop, renter=request.user).first()
+            if user_conversation:
+                has_started_chat = True
+                can_request_viewing = user_conversation.messages.filter(sender=prop.landlord).exists()
+
+            active_viewing = (
+                ViewingRequest.objects.filter(
+                    property=prop,
+                    renter=request.user,
+                    status__in=[ViewingRequest.Status.PENDING, ViewingRequest.Status.APPROVED],
+                )
+                .order_by('-created_at')
+                .first()
+            )
+
+    approved_slots = list(
+        ViewingRequest.objects.filter(
+            property=prop,
+            status=ViewingRequest.Status.APPROVED,
+            preferred_date__gte=timezone.localdate(),
+        )
+        .order_by('preferred_date', 'preferred_time')
+        .values('preferred_date', 'preferred_time')
+    )
+
     viewing_form = ViewingRequestForm()
     review_form = ReviewForm(instance=user_review)
     resolved = _resolve_lucena_location(prop) or (13.9373, 121.6174, f"Brgy. {prop.barangay}")
@@ -305,6 +332,11 @@ def property_detail_view(request, pk):
         'is_hidden': is_hidden,
         'is_blocked_with_landlord': is_blocked_with_landlord,
         'is_blocked_by_me': is_blocked_by_me,
+        'has_started_chat': has_started_chat,
+        'can_request_viewing': can_request_viewing,
+        'active_viewing': active_viewing,
+        'user_conversation': user_conversation,
+        'approved_slots': approved_slots,
         'viewing_form': viewing_form,
         'review_form': review_form,
         'user_review': user_review,
