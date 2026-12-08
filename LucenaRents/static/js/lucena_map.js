@@ -28,9 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
     scrollWheelZoom: false,
   });
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO &bull; Lucena City, Quezon',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &bull; Lucena City, Quezon',
     maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',
   }).addTo(map);
 
   L.rectangle(lucenaBounds, {
