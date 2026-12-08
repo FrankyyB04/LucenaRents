@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Listing{% else %}List a Property{% endif %} — LucenaRents{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<div class="page-container-narrow">
+  <div class="workspace-header">
+    <div>
+      <div class="coral-dash"></div>
+      <p class="eyebrow">LANDLORD STUDIO</p>
+      <h1 class="workspace-title">{% if is_edit %}Edit Property Listing{% else %}Publish a Rental Space{% endif %}</h1>
+      <p class="workspace-subtitle">Pin your exact Lucena City location so renters can find your home on the map and timeline.</p>
+    </div>
+    <a href="{% url 'interactions:landlord_dashboard' %}" class="btn btn-outline btn-sm">Back to Dashboard</a>
+  </div>
+
+  {% if not user.can_publish_listings %}
+    <div class="alert alert-warning">
+      <strong>Verification Gate Notice:</strong> Your account is not yet verified. You can save this listing as a draft now, and it will automatically go live on the timeline and map once an administrator approves your <a href="{% url 'accounts:landlord_verification' %}" style="font-weight:700;text-decoration:underline;">Landlord ID Verification</a>.
+    </div>
+  {% endif %}
+
+  <div class="surface-panel">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <div class="form-group">
+        <label>Property Title *</label>
+        {{ form.title }}
+        {% if form.title.errors %}<div class="field-error">{{ form.title.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Property Type *</label>
+          {{ form.property_type }}
+        </div>
+        <div class="form-group">
+          <label>Availability Status *</label>
+          {{ form.availability_status }}
+        </div>
+        <div class="form-group">
+          <label>Barangay in Lucena City *</label>
+          {{ form.barangay }}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Street Address / Subdivision *</label>
+          {{ form.street_address }}
+          {% if form.street_address.errors %}<div class="field-error">{{ form.street_address.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Nearby Landmark (optional)</label>
+          {{ form.landmark }}
+        </div>
+      </div>
+
+      <!-- Lucena-Bounded Pin-Drop Picker -->
+      <div class="form-group">
+        <label>Pin Exact Location in Lucena City (Click anywhere on the map to move the pin)</label>
+        <div id="propertyPinMap" style="height:260px;border-radius:var(--radius-md);border:1px solid var(--border-default);margin-bottom:0.55rem;"></div>
+        <div class="form-row-2">
+          <div>
+            <span style="font-size:0.74rem;color:var(--text-secondary);font-weight:700;">Latitude (Lucena City)</span>
+            {{ form.latitude }}
+          </div>
+          <div>
+            <span style="font-size:0.74rem;color:var(--text-secondary);font-weight:700;">Longitude (Lucena City)</span>
+            {{ form.longitude }}
+          </div>
+        </div>
+        {% if form.latitude.errors %}<div class="field-error">{{ form.latitude.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Monthly Rent (₱) *</label>
+          {{ form.monthly_rent }}
+          {% if form.monthly_rent.errors %}<div class="field-error">{{ form.monthly_rent.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Security Deposit (₱)</label>
+          {{ form.security_deposit }}
+        </div>
+        <div class="form-group">
+          <label>Advance Months</label>
+          {{ form.advance_months }}
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Bedrooms</label>
+          {{ form.bedrooms }}
+        </div>
+        <div class="form-group">
+          <label>Bathrooms</label>
+          {{ form.bathrooms }}
+        </div>
+        <div class="form-group">
+          <label>Max Occupants</label>
+          {{ form.max_occupants }}
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label>Floor Count</label>
+          {{ form.floor_count }}
+        </div>
+        <div class="form-group">
+          <label>Floor Area (sqm)</label>
+          {{ form.floor_area_sqm }}
+        </div>
+        <div class="form-group">
+          <label>Direct Contact Mobile</label>
+          {{ form.contact_phone }}
+          {% if form.contact_phone.errors %}<div class="field-error">{{ form.contact_phone.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Detailed Description *</label>
+        {{ form.description }}
+        {% if form.description.errors %}<div class="field-error">{{ form.description.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label>{{ form.amenities.label }}</label>
+        <div class="amenity-checkbox-grid">
+          {{ form.amenities }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>House Rules &amp; Lease Terms</label>
+        {{ form.house_rules }}
+      </div>
+
+      <div class="form-group">
+        <label>{{ form.photos.label }}</label>
+        {{ form.photos }}
+        {% if form.photos.errors %}<div class="field-error">{{ form.photos.errors.0 }}</div>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">
+        {% if is_edit %}Save Listing Changes{% elif user.can_publish_listings %}Publish Listing Now{% else %}Save Draft Listing{% endif %}
+      </button>
+    </form>
+  </div>
+
+  {% if is_edit and property.images.exists %}
+    <div class="surface-panel" style="margin-top:1.25rem;">
+      <h3 style="margin:0 0 0.85rem;">Current Uploaded Photos ({{ property.images.count }})</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.75rem;">
+        {% for img in property.images.all %}
+          <div style="border:1px solid var(--border-default);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface-white);">
+            <img src="{{ img.image.url }}" alt="Property photo" style="width:100%;height:105px;object-fit:cover;">
+            <form method="post" action="{% url 'properties:image_delete' img.pk %}" style="padding:0.4rem;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger-outline btn-block btn-sm">Remove</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const mapEl = document.getElementById('propertyPinMap');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      const latInput = document.getElementById('id_latitude');
+      const lngInput = document.getElementById('id_longitude');
+      const brgySelect = document.getElementById('id_barangay');
+      const barangayCoords = {{ barangay_coords_json|safe }};
+
+      const lucenaBounds = L.latLngBounds([13.8850, 121.5550], [13.9950, 121.6750]);
+      const startLat = parseFloat(latInput.value) || 13.9373;
+      const startLng = parseFloat(lngInput.value) || 121.6174;
+
+      const map = L.map('propertyPinMap', {
+        center: [startLat, startLng],
+        zoom: 15,
+        minZoom: 12,
+        maxZoom: 18,
+        maxBounds: lucenaBounds,
+        maxBoundsViscosity: 1.0
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+      }).addTo(map);
+
+      const marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+
+      function setCoords(lat, lng) {
+        const clampedLat = Math.min(13.9950, Math.max(13.8850, lat));
+        const clampedLng = Math.min(121.6750, Math.max(121.5550, lng));
+        latInput.value = clampedLat.toFixed(6);
+        lngInput.value = clampedLng.toFixed(6);
+        marker.setLatLng([clampedLat, clampedLng]);
+      }
+
+      map.on('click', function (e) {
+        setCoords(e.latlng.lat, e.latlng.lng);
+      });
+
+      marker.on('dragend', function () {
+        const pos = marker.getLatLng();
+        setCoords(pos.lat, pos.lng);
+      });
+
+      if (brgySelect) {
+        brgySelect.addEventListener('change', function () {
+          const coords = barangayCoords[this.value];
+          if (coords) {
+            setCoords(coords[0], coords[1]);
+            map.setView(coords, 15);
+          }
+        });
+      }
+    });
+  </script>
+{% endblock %}

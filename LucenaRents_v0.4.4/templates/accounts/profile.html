@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Account Settings — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="page-container-narrow">
+  <div class="workspace-header">
+    <div>
+      <div class="coral-dash"></div>
+      <p class="eyebrow">ACCOUNT SETTINGS</p>
+      <h1 class="workspace-title">Profile &amp; Privacy</h1>
+      <p class="workspace-subtitle">Manage your personal details, avatar, and privacy block list.</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <a href="{% url 'accounts:public_profile' user.username %}" class="btn btn-outline btn-sm">View Public Profile</a>
+      <a href="{% url user.home_url_name %}" class="btn btn-primary btn-sm">Back to Home</a>
+    </div>
+  </div>
+
+  <div class="surface-panel" style="margin-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div style="display:flex;align-items:center;gap:0.95rem;">
+      <div class="soft-avatar" style="width:60px;height:60px;font-size:1.2rem;">
+        {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="{{ user.display_name }}">{% else %}{{ user.initials }}{% endif %}
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <h2 style="font-size:1.15rem;margin:0;">{{ user.display_name }}</h2>
+          <span class="status-pill status-available" style="font-size:0.72rem;">{{ user.get_role_display }}</span>
+          {% if user.is_landlord_role and user.is_verified_lister %}
+            <span class="status-pill status-available">&#10003; Verified Lister</span>
+          {% elif user.is_landlord_role and user.landlord_status == 'PENDING' %}
+            <span class="status-pill status-reserved">Verification Pending</span>
+          {% endif %}
+        </div>
+        <div style="font-size:0.84rem;color:var(--text-secondary);">@{{ user.username }} &bull; {{ user.email }}</div>
+      </div>
+    </div>
+
+    {% if user.is_landlord_role %}
+      <a href="{% url 'accounts:landlord_verification' %}" class="btn btn-soft btn-sm">
+        {% if user.is_verified_lister %}View Verification Status{% else %}Get Verified Lister Badge{% endif %}
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="surface-panel" style="margin-bottom:1.25rem;">
+    <h3 style="margin:0 0 1rem;">Edit Personal Information</h3>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>First Name</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<div class="field-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<div class="field-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label>Mobile Number</label>
+          {{ form.phone_number }}
+          {% if form.phone_number.errors %}<div class="field-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Barangay in Lucena City</label>
+          {{ form.barangay }}
+          {% if form.barangay.errors %}<div class="field-error">{{ form.barangay.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Bio</label>
+        {{ form.bio }}
+        {% if form.bio.errors %}<div class="field-error">{{ form.bio.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label>Profile Picture (JPG, PNG, WEBP)</label>
+        {{ form.avatar }}
+        {% if form.avatar.errors %}<div class="field-error">{{ form.avatar.errors.0 }}</div>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+
+  <div class="surface-panel">
+    <h3 style="margin:0 0 0.35rem;">Blocked Users ({{ blocked_users|length }})</h3>
+    <p style="font-size:0.84rem;color:var(--text-secondary);margin:0 0 1rem;">Blocked users cannot send you messages or interact with your profile.</p>
+    {% for b in blocked_users %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0;border-bottom:1px solid var(--border-default);">
+        <div>
+          <strong>{{ b.blocked.display_name }}</strong>
+          <span style="font-size:0.8rem;color:var(--text-secondary);">(@{{ b.blocked.username }})</span>
+        </div>
+        <form method="post" action="{% url 'accounts:toggle_block' b.blocked.username %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">Unblock</button>
+        </form>
+      </div>
+    {% empty %}
+      <p style="font-size:0.84rem;color:var(--text-secondary);margin:0;">You have not blocked any users.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

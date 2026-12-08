@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}LucenaRents — Find Verified Homes & Rooms in Lucena City{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="hero-inner">
+    <div>
+      <p class="eyebrow eyebrow-crimson" style="margin-bottom:0.65rem;">LUCENA CITY, QUEZON &bull; RENTAL MARKETPLACE</p>
+      <h1 class="hero-title">Find a place in Lucena that feels like <span>home</span>.</h1>
+      <p class="hero-lead">
+        Browse verified apartments, boarding houses, bedspaces, and family homes across 23 Lucena City barangays &mdash; with transparent rent, real photos, and direct messaging.
+      </p>
+
+      <form method="get" action="{% url 'properties:timeline' %}" class="hero-search-bar">
+        <input type="text" name="q" placeholder="Search barangay, landmark (e.g. SM Lucena, MSEUF)...">
+        <select name="type">
+          <option value="">All types</option>
+          <option value="APARTMENT">Apartment</option>
+          <option value="BOARDING_HOUSE">Boarding House</option>
+          <option value="BEDSPACE">Bedspace</option>
+          <option value="STUDIO">Studio</option>
+          <option value="HOUSE">House</option>
+          <option value="COMMERCIAL">Commercial</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Search Homes</button>
+      </form>
+
+      <div class="hero-cta-row">
+        <a href="{% url 'properties:timeline' %}" class="btn btn-primary">Explore All {{ total_listings }} Listings</a>
+        {% if user.is_authenticated and user.is_landlord_role %}
+          <a href="{% url 'interactions:landlord_dashboard' %}" class="btn btn-outline">Go to Landlord Dashboard</a>
+        {% elif user.is_authenticated and user.is_admin_role %}
+          <a href="{% url 'interactions:admin_dashboard' %}" class="btn btn-outline">Open Admin Panel</a>
+        {% elif user.is_authenticated and user.is_renter_role %}
+          <a href="{% url 'interactions:renter_dashboard' %}" class="btn btn-outline">Open Renter Hub</a>
+        {% else %}
+          <a href="{% url 'accounts:register' %}" class="btn btn-outline">Create Free Account</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-photo-grid">
+        <img src="{% static 'images/placeholder-1.jpg' %}" alt="Apartment living space in Lucena City">
+        <img src="{% static 'images/placeholder-2.jpg' %}" alt="Student boarding room in Lucena">
+        <img src="{% static 'images/placeholder-3.jpg' %}" alt="Cozy studio suite">
+        <img src="{% static 'images/placeholder-4.jpg' %}" alt="Family home in Lucena City">
+      </div>
+      <div class="hero-badge-card">
+        <strong>100% Lucena City Focused</strong>
+        <span>Direct lister chat &bull; Verified ID badges &bull; Renter &amp; Lister reviews</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-container">
+  <!-- Popular Barangays -->
+  <section style="margin-bottom:2.75rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow">NEIGHBORHOODS</p>
+        <h2 style="font-size:1.45rem;font-weight:800;margin:0;">Explore by Lucena Barangay</h2>
+      </div>
+      <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">View all barangays &rarr;</a>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+      {% for b in popular_barangays %}
+        <a href="{% url 'properties:timeline' %}?barangay={{ b|urlencode }}" class="pill-chip" style="padding:0.5rem 0.95rem;font-size:0.82rem;">
+          Brgy. {{ b }}
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Featured Listings -->
+  <section style="margin-bottom:2.75rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.15rem;flex-wrap:wrap;gap:0.75rem;">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow">FEATURED RENTALS</p>
+        <h2 style="font-size:1.55rem;font-weight:800;margin:0;">Recently Listed Spaces</h2>
+      </div>
+      <a href="{% url 'properties:timeline' %}" class="btn btn-outline btn-sm">Open Full Timeline</a>
+    </div>
+
+    <div class="property-grid">
+      {% for prop in featured_properties %}
+        {% include 'includes/property_card.html' with prop=prop index_num=forloop.counter %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Interactive Lucena City Map -->
+  <section class="lucena-map-section" aria-labelledby="lucenaMapHeading">
+    <div class="lucena-map-header">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow">INTERACTIVE NEIGHBORHOOD MAP</p>
+        <h2 id="lucenaMapHeading" style="font-size:1.55rem;font-weight:800;margin:0;">Explore Available Spaces Across Lucena City</h2>
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0.25rem 0 0;">
+          Hover over any house pin to preview the neighborhood, or click a house icon to browse all available rentals at that location.
+        </p>
+      </div>
+
+      <div class="lucena-map-legend">
+        <span class="map-legend-pill">
+          <span class="map-legend-house" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3L2 11h3v9h6v-6h2v6h6v-9h3L12 3z"/>
+            </svg>
+          </span>
+          <span>Available Space ({{ total_available_spaces }})</span>
+        </span>
+        <span class="map-bounds-badge">Lucena City, Quezon</span>
+      </div>
+    </div>
+
+    <div class="lucena-map-frame">
+      <div id="lucenaCityMap" class="lucena-city-map" role="region" aria-label="Map of available rental spaces in Lucena City"></div>
+
+      {% if not map_locations %}
+        <div class="lucena-map-empty-overlay">
+          <strong>No available spaces pinned right now</strong>
+          <span>Check the full timeline to see reserved or upcoming units in Lucena City.</span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{{ map_locations|json_script:"lucena-map-locations-data" }}
+
+<!-- Pop-up Modal Frame for Clicked House Location -->
+<div class="modal-backdrop" id="mapLocationModal" aria-hidden="true">
+  <div class="modal-dialog map-location-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="mapModalTitle">
+    <button type="button" class="modal-close-btn" data-close-modal aria-label="Close location spaces">&times;</button>
+
+    <div class="map-modal-header">
+      <div class="map-modal-title-group">
+        <span class="map-modal-house-badge" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3L2 11h3v9h6v-6h2v6h6v-9h3L12 3z"/>
+          </svg>
+        </span>
+        <div>
+          <p class="eyebrow eyebrow-crimson" style="margin:0 0 0.15rem;" id="mapModalSubtitle">LUCENA CITY LOCATION</p>
+          <h3 id="mapModalTitle" style="margin:0;font-size:1.35rem;font-weight:800;">Available Spaces</h3>
+        </div>
+      </div>
+      <a href="{% url 'properties:timeline' %}" id="mapModalFilterLink" class="btn btn-outline btn-sm">Filter in Timeline &rarr;</a>
+    </div>
+
+    <div id="mapModalCardsGrid" class="map-modal-cards-grid"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{% static 'js/lucena_map.js' %}"></script>
+{% endblock %}

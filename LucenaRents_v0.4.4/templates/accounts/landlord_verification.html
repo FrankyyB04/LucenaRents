@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Verified Lister Badge — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="page-container-narrow">
+  <div class="workspace-header">
+    <div>
+      <div class="coral-dash"></div>
+      <p class="eyebrow">TRUST &amp; SAFETY</p>
+      <h1 class="workspace-title">Verified Lister Badge</h1>
+      <p class="workspace-subtitle">Verify your identity so renters know your Lucena City listings are authentic and trustworthy.</p>
+    </div>
+    <a href="{% url 'interactions:landlord_dashboard' %}" class="btn btn-outline btn-sm">Back to Dashboard</a>
+  </div>
+
+  <div class="surface-panel" style="margin-bottom:1.25rem;">
+    <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.5rem;">
+      <strong style="font-size:0.95rem;">Current Verification Status:</strong>
+      {% if user.landlord_status == 'APPROVED' %}
+        <span class="status-pill status-available">&#10003; Verified Lister (Approved)</span>
+      {% elif user.landlord_status == 'PENDING' %}
+        <span class="status-pill status-reserved">Pending Admin Review</span>
+      {% elif user.landlord_status == 'SUSPENDED' %}
+        <span class="status-pill status-occupied">Listing Privileges Restricted</span>
+      {% else %}
+        <span class="status-pill status-occupied">Unverified Landlord (Required before listings publish)</span>
+      {% endif %}
+    </div>
+    <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">
+      Once approved by an administrator, your listings immediately go live on the LucenaRents timeline and map with a Verified Lister badge.
+    </p>
+  </div>
+
+  <div class="surface-panel">
+    <h3 style="margin:0 0 1rem;">Submit Valid Government ID or Barangay Permit</h3>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>{{ form.government_id_type.label }}</label>
+        {{ form.government_id_type }}
+        {% if form.government_id_type.errors %}<div class="field-error">{{ form.government_id_type.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>{{ form.government_id_number.label }}</label>
+        {{ form.government_id_number }}
+        {% if form.government_id_number.errors %}<div class="field-error">{{ form.government_id_number.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>{{ form.government_id_document.label }}</label>
+        {{ form.government_id_document }}
+        {% if form.government_id_document.errors %}<div class="field-error">{{ form.government_id_document.errors.0 }}</div>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Verification Documents</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

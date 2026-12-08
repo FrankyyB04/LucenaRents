@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Admin Command Center — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="workspace-header">
+    <div>
+      <div class="coral-dash"></div>
+      <p class="eyebrow eyebrow-crimson">ADMINISTRATOR PANEL</p>
+      <h1 class="workspace-title">LucenaRents Command Center</h1>
+      <p class="workspace-subtitle">Verify landlord credentials, moderate reported listings, monitor barangay inventory, and manage accounts.</p>
+    </div>
+    <a href="{% url 'properties:timeline' %}" class="btn btn-outline btn-sm">View Live Marketplace</a>
+  </div>
+
+  <!-- Platform KPIs -->
+  <div class="stats-strip">
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total_users }}</div>
+      <div class="stat-label">Total Members</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--success);">{{ stats.verified_landlords }}</div>
+      <div class="stat-label">Verified Listers</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--warning);">{{ stats.pending_landlords }}</div>
+      <div class="stat-label">Pending ID Checks</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total_properties }}</div>
+      <div class="stat-label">Total Listings</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--primary-action);">{{ stats.total_views }}</div>
+      <div class="stat-label">Listing Views</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total_deals }}</div>
+      <div class="stat-label">Confirmed Leases</div>
+    </div>
+  </div>
+
+  <!-- Marketplace Analytics Grid -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.25rem;margin-bottom:1.5rem;">
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.25rem;">Listing Inventory Breakdown</h3>
+      <p style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 0.9rem;">Live distribution across Lucena City ({{ stats.total_properties }} total)</p>
+
+      <div class="stacked-bar" title="Inventory Status Ratio">
+        <div style="width:{{ stats.avail_pct }}%;background:var(--success);"></div>
+        <div style="width:{{ stats.reserved_pct }}%;background:var(--warning);"></div>
+        <div style="width:{{ stats.occupied_pct }}%;background:var(--primary-action);"></div>
+        <div style="width:{{ stats.archived_pct }}%;background:#9ca3af;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;margin-top:0.9rem;font-size:0.8rem;">
+        <div><span style="color:var(--success);font-weight:800;">&#9679;</span> Available: <strong>{{ stats.available_properties }}</strong> ({{ stats.avail_pct }}%)</div>
+        <div><span style="color:var(--warning);font-weight:800;">&#9679;</span> Reserved: <strong>{{ stats.reserved_properties }}</strong> ({{ stats.reserved_pct }}%)</div>
+        <div><span style="color:var(--primary-action);font-weight:800;">&#9679;</span> Occupied: <strong>{{ stats.occupied_properties }}</strong> ({{ stats.occupied_pct }}%)</div>
+        <div><span style="color:#9ca3af;font-weight:800;">&#9679;</span> Archived: <strong>{{ stats.archived_properties }}</strong> ({{ stats.archived_pct }}%)</div>
+      </div>
+    </div>
+
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.25rem;">Top Barangays by Supply</h3>
+      <p style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 0.85rem;">Most active neighborhoods on LucenaRents</p>
+      <div class="analytics-bar-list">
+        {% for row in barangay_rows %}
+          <div class="analytics-bar-row">
+            <div class="analytics-bar-meta">
+              <span style="font-weight:700;font-size:0.8rem;">Brgy. {{ row.barangay }}</span>
+              <span style="font-size:0.75rem;color:var(--text-secondary);">{{ row.count }} listing{{ row.count|pluralize }} &bull; {{ row.total_views|default:0 }} views</span>
+            </div>
+            <div class="analytics-bar-track">
+              <div class="analytics-bar-fill" style="width:{{ row.pct }}%;"></div>
+            </div>
+          </div>
+        {% empty %}
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin:0;">No barangay data available yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Horizontal Moderation Tabs -->
+  <div class="workspace-tabs" role="tablist">
+    <a href="?tab=verifications" class="workspace-tab-btn {% if active_tab == 'verifications' %}active{% endif %}">
+      Pending Verifications <span class="tab-count">{{ stats.pending_landlords }}</span>
+    </a>
+    <a href="?tab=reports" class="workspace-tab-btn {% if active_tab == 'reports' %}active{% endif %}">
+      Open Reports <span class="tab-count">{{ stats.open_reports }}</span>
+    </a>
+    <a href="?tab=users" class="workspace-tab-btn {% if active_tab == 'users' %}active{% endif %}">
+      Member Accounts <span class="tab-count">{{ stats.total_users }}</span>
+    </a>
+    <a href="?tab=properties" class="workspace-tab-btn {% if active_tab == 'properties' %}active{% endif %}">
+      Property Inventory <span class="tab-count">{{ stats.total_properties }}</span>
+    </a>
+    <a href="?tab=messages" class="workspace-tab-btn {% if active_tab == 'messages' %}active{% endif %}">
+      Support Inbox <span class="tab-count">{{ stats.unresolved_messages }}</span>
+    </a>
+  </div>
+
+  {% if active_tab == 'verifications' %}
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.85rem;">Pending Verified Lister Badge Requests</h3>
+      {% if pending_landlords %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Landlord</th>
+                <th>Barangay</th>
+                <th>ID Type &amp; Number</th>
+                <th>Document</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in pending_landlords %}
+                <tr>
+                  <td>
+                    <a href="{% url 'accounts:public_profile' u.username %}" style="font-weight:700;">{{ u.display_name }}</a><br>
+                    <span style="font-size:0.76rem;color:var(--text-secondary);">@{{ u.username }} &bull; {{ u.phone_number }}</span>
+                  </td>
+                  <td>{{ u.barangay }}</td>
+                  <td>{{ u.government_id_type }}<br><code>{{ u.government_id_number }}</code></td>
+                  <td>
+                    {% if u.government_id_document %}
+                      <a href="{{ u.government_id_document.url }}" target="_blank" class="btn btn-outline btn-sm">Inspect ID</a>
+                    {% else %}
+                      <span style="font-size:0.78rem;color:var(--text-secondary);">No file</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post" action="{% url 'interactions:admin_approve_landlord' u.pk %}" style="display:inline-flex;gap:0.35rem;">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm">Approve Badge</button>
+                      <button type="submit" name="action" value="reject" class="btn btn-outline btn-sm">Decline</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">No pending ID verification requests right now.</p>
+      {% endif %}
+    </div>
+
+  {% elif active_tab == 'reports' %}
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.85rem;">Open Property Reports</h3>
+      {% if open_reports %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Reported By</th>
+                <th>Reason &amp; Details</th>
+                <th>Moderation Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rep in open_reports %}
+                <tr>
+                  <td><a href="{{ rep.property.get_absolute_url }}" style="font-weight:700;">{{ rep.property.title }}</a></td>
+                  <td>@{{ rep.reporter.username }}</td>
+                  <td><strong>{{ rep.get_reason_display }}</strong>: {{ rep.details }}</td>
+                  <td>
+                    <form method="post" action="{% url 'interactions:admin_resolve_report' rep.pk %}" style="display:inline-flex;gap:0.35rem;">
+                      {% csrf_token %}
+                      <button type="submit" name="decision" value="unpublish" class="btn btn-primary btn-sm">Unpublish Listing</button>
+                      <button type="submit" name="decision" value="dismiss" class="btn btn-outline btn-sm">Dismiss</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">All property reports have been resolved.</p>
+      {% endif %}
+    </div>
+
+  {% elif active_tab == 'users' %}
+    <div class="surface-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.65rem;">
+        <h3 style="margin:0;">Member Accounts &amp; Reputation</h3>
+        <form method="get" style="display:flex;gap:0.4rem;align-items:center;">
+          <input type="hidden" name="tab" value="users">
+          <input type="text" name="user_q" value="{{ user_q }}" placeholder="Search name, username, barangay..." class="sidebar-input" style="width:240px;">
+          <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+          {% if user_q %}<a href="?tab=users" class="btn btn-outline btn-sm">Reset</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Role</th>
+              <th>Barangay</th>
+              <th>Verification</th>
+              <th>Ratings</th>
+              <th>Account State</th>
+              <th>Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in all_users %}
+              <tr>
+                <td>
+                  <a href="{% url 'accounts:public_profile' u.username %}" style="font-weight:700;color:var(--text-primary);">{{ u.display_name }}</a>
+                  <span style="font-size:0.78rem;color:var(--text-secondary);">(@{{ u.username }})</span>
+                </td>
+                <td><span class="status-pill status-available" style="font-size:0.72rem;">{{ u.get_role_display }}</span></td>
+                <td>{{ u.barangay }}</td>
+                <td>{{ u.get_landlord_status_display }}</td>
+                <td style="font-size:0.78rem;">
+                  Lister: {% if u.lister_rating_avg %}&#9733; {{ u.lister_rating_avg }}{% else %}&mdash;{% endif %} &bull;
+                  Renter: {% if u.renter_rating_avg %}&#9733; {{ u.renter_rating_avg }}{% else %}&mdash;{% endif %}
+                </td>
+                <td>
+                  {% if u.is_account_suspended %}
+                    <span class="status-pill status-occupied">Suspended</span>
+                  {% else %}
+                    <span class="status-pill status-available">Active</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if not u.is_superuser %}
+                    <form method="post" action="{% url 'interactions:admin_toggle_suspend_user' u.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn {% if u.is_account_suspended %}btn-outline{% else %}btn-danger-outline{% endif %} btn-sm">
+                        {% if u.is_account_suspended %}Restore{% else %}Suspend{% endif %}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span style="font-size:0.76rem;color:var(--text-secondary);">Superuser</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% elif active_tab == 'properties' %}
+    <div class="surface-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.65rem;">
+        <div>
+          <h3 style="margin:0;">Property Inventory Moderation</h3>
+          <p style="font-size:0.8rem;color:var(--text-secondary);margin:0.15rem 0 0;">Publish or unpublish listings directly across Lucena City barangays.</p>
+        </div>
+        <form method="get" style="display:flex;gap:0.4rem;align-items:center;">
+          <input type="hidden" name="tab" value="properties">
+          <input type="text" name="prop_q" value="{{ prop_q }}" placeholder="Filter title, barangay, lister..." class="sidebar-input" style="width:240px;">
+          <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+          {% if prop_q %}<a href="?tab=properties" class="btn btn-outline btn-sm">Reset</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Lister</th>
+              <th>Barangay &amp; Rent</th>
+              <th>Availability</th>
+              <th>Visibility</th>
+              <th>Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in all_properties %}
+              <tr>
+                <td>
+                  <a href="{{ p.get_absolute_url }}" style="font-weight:700;color:var(--text-primary);">{{ p.title }}</a>
+                  <div style="font-size:0.75rem;color:var(--text-secondary);">{{ p.get_property_type_display }} &bull; {{ p.views_count }} views</div>
+                </td>
+                <td>
+                  <a href="{% url 'accounts:public_profile' p.landlord.username %}" style="font-weight:700;">{{ p.landlord.display_name }}</a>
+                  <div style="font-size:0.75rem;color:var(--text-secondary);">@{{ p.landlord.username }}</div>
+                </td>
+                <td>
+                  Brgy. {{ p.barangay }}<br>
+                  <strong style="font-size:0.82rem;">&#8369;{{ p.monthly_rent|floatformat:0|intcomma }}/mo</strong>
+                </td>
+                <td>
+                  <span class="status-pill {% if p.availability_status == 'AVAILABLE' %}status-available{% elif p.availability_status == 'RESERVED' %}status-reserved{% else %}status-occupied{% endif %}">
+                    {{ p.get_availability_status_display }}
+                  </span>
+                </td>
+                <td>
+                  {% if p.is_published and not p.is_archived %}
+                    <span class="status-pill status-available">Published</span>
+                  {% elif p.is_archived %}
+                    <span class="status-pill status-reserved">Archived</span>
+                  {% else %}
+                    <span class="status-pill status-occupied">Unpublished</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="{% url 'interactions:admin_toggle_property_publish' p.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if p.is_published %}btn-danger-outline{% else %}btn-primary{% endif %} btn-sm">
+                      {% if p.is_published %}Unpublish{% else %}Publish{% endif %}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--text-secondary);">No properties match your filter.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% elif active_tab == 'messages' %}
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.85rem;">Unresolved Support Messages</h3>
+      {% if contact_messages %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>Subject</th>
+                <th>Message</th>
+                <th>Received</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cm in contact_messages %}
+                <tr>
+                  <td><strong>{{ cm.full_name }}</strong><br><span style="font-size:0.76rem;color:var(--text-secondary);">{{ cm.email }}</span></td>
+                  <td>{{ cm.subject }}</td>
+                  <td>{{ cm.message }}</td>
+                  <td style="font-size:0.78rem;color:var(--text-secondary);">{{ cm.created_at|date:"M d, Y" }}</td>
+                  <td>
+                    <form method="post" action="{% url 'interactions:admin_resolve_contact' cm.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline btn-sm">Mark Resolved</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">Support inbox is clear.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

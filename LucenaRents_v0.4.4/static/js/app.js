@@ -1,0 +1,454 @@
+document.addEventListener('DOMContentLoaded', () => {
+  // 1. Mobile Navigation Toggle
+  const navToggle = document.getElementById('navToggle');
+  const navLinks = document.getElementById('navLinks');
+  if (navToggle && navLinks) {
+    navToggle.addEventListener('click', () => {
+      navLinks.classList.toggle('mobile-open');
+    });
+  }
+
+  // 2. User Avatar Dropdown Menu
+  const userMenuBtn = document.getElementById('userMenuBtn');
+  const userDropdown = document.getElementById('userDropdown');
+  if (userMenuBtn && userDropdown) {
+    userMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown.classList.toggle('open');
+    });
+    document.addEventListener('click', () => {
+      userDropdown.classList.remove('open');
+    });
+  }
+
+  // 3. Property Card Multi-Photo Carousel
+  document.querySelectorAll('[data-slider]').forEach((slider) => {
+    const slides = slider.querySelectorAll('.card-slide');
+    const dots = slider.querySelectorAll('.slider-dot');
+    const prevBtn = slider.querySelector('.slider-prev');
+    const nextBtn = slider.querySelector('.slider-next');
+    if (slides.length <= 1) return;
+
+    let idx = 0;
+    const showSlide = (n) => {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    };
+
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showSlide(idx - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showSlide(idx + 1); });
+  });
+
+  // 4. AJAX Save / Favorite Toggle
+  document.querySelectorAll('.js-save-form').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button');
+      const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]').value;
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          btn.classList.toggle('saved', data.saved);
+          btn.innerHTML = data.saved ? '♥' : '♡';
+        } else {
+          form.submit();
+        }
+      } catch {
+        form.submit();
+      }
+    });
+  });
+
+  // 5. Property Detail Gallery & Lightbox Modal
+  const mainPhoto = document.getElementById('detailMainPhoto');
+  const thumbs = document.querySelectorAll('.detail-thumb');
+  const lightbox = document.getElementById('photoLightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  if (mainPhoto && thumbs.length) {
+    thumbs.forEach((t) => {
+      t.addEventListener('click', () => {
+        mainPhoto.src = t.dataset.full;
+        thumbs.forEach((x) => x.classList.remove('active'));
+        t.classList.add('active');
+      });
+    });
+  }
+  if (mainPhoto && lightbox && lightboxImg) {
+    mainPhoto.addEventListener('click', () => {
+      lightboxImg.src = mainPhoto.src;
+      lightbox.classList.add('open');
+    });
+    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+  }
+
+  // 6. Auto-scroll chat thread & Enter-to-send composer
+  const chatScroll = document.getElementById('chatScrollArea');
+  if (chatScroll) {
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+  }
+  const composerForm = document.getElementById('chatComposerForm');
+  if (composerForm) {
+    const textarea = composerForm.querySelector('textarea');
+    if (textarea) {
+      textarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (textarea.value.trim()) {
+            composerForm.submit();
+          }
+        }
+      });
+    }
+  }
+
+  // 7. Live Search Filter in Messages Conversation List
+  const convSearchInput = document.getElementById('convSearchInput');
+  if (convSearchInput) {
+    convSearchInput.addEventListener('input', () => {
+      const q = convSearchInput.value.toLowerCase().trim();
+      document.querySelectorAll('.msg-conv-item').forEach((item) => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(q) ? 'flex' : 'none';
+      });
+    });
+  }
+
+  // 8. Generic Modal Open / Close Triggers (Voice Call, Video Call, Contact Profile)
+  document.querySelectorAll('[data-open-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.openModal);
+      if (target) target.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = btn.closest('.modal-backdrop');
+      if (modal) modal.classList.remove('open');
+    });
+  });
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.remove('open');
+    });
+  });
+
+  // 9. Collapsible Sidebar Toggle (persisted in localStorage)
+  const appShell = document.getElementById('appShell');
+  const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+  const sidebarExpandBtn = document.getElementById('sidebarExpandBtn');
+  if (appShell) {
+    if (localStorage.getItem('lr_sidebar_collapsed') === '1') {
+      appShell.classList.add('sidebar-collapsed');
+    }
+    const toggleSidebar = () => {
+      const collapsed = appShell.classList.toggle('sidebar-collapsed');
+      localStorage.setItem('lr_sidebar_collapsed', collapsed ? '1' : '0');
+    };
+    if (sidebarCollapseBtn) sidebarCollapseBtn.addEventListener('click', toggleSidebar);
+    if (sidebarExpandBtn) sidebarExpandBtn.addEventListener('click', toggleSidebar);
+  }
+
+  // 10. AJAX Hide / Archive Listing Toggle on Timeline Cards
+  document.querySelectorAll('.js-hide-form').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]').value;
+      const card = form.closest('.property-card');
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+        });
+        if (res.ok) {
+          if (card) {
+            card.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.97)';
+            setTimeout(() => card.remove(), 210);
+          } else {
+            window.location.reload();
+          }
+        } else {
+          form.submit();
+        }
+      } catch {
+        form.submit();
+      }
+    });
+  });
+
+  // 11. Strict Numeric-Only & 11-Digit Cap for Mobile Number Fields
+  document.querySelectorAll('#id_phone_number, [data-numeric-only="true"]').forEach((phoneInput) => {
+    const sanitizeDigits = () => {
+      const digitsOnly = phoneInput.value.replace(/\D/g, '').slice(0, 11);
+      if (phoneInput.value !== digitsOnly) {
+        phoneInput.value = digitsOnly;
+      }
+    };
+
+    phoneInput.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const allowedKeys = [
+        'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'
+      ];
+      if (allowedKeys.includes(e.key)) return;
+
+      // Block any non-digit key
+      if (!/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        return;
+      }
+
+      // Block extra digits once 11 digits are reached (unless replacing selected text)
+      const hasSelection = phoneInput.selectionStart !== phoneInput.selectionEnd;
+      if (phoneInput.value.length >= 11 && !hasSelection) {
+        e.preventDefault();
+      }
+    });
+
+    phoneInput.addEventListener('input', sanitizeDigits);
+    phoneInput.addEventListener('paste', () => {
+      setTimeout(sanitizeDigits, 0);
+    });
+
+    sanitizeDigits();
+  });
+
+  // 12. Real-Time Registration Error Clearing
+  const regForm = document.querySelector('.auth-split-card.register-wide form');
+  if (regForm) {
+    regForm.querySelectorAll('.form-group').forEach((group) => {
+      if (group.querySelector('.field-error')) {
+        group.classList.add('has-field-error');
+      }
+      const controls = group.querySelectorAll('input, select, textarea');
+      controls.forEach((ctrl) => {
+        const clearError = () => {
+          group.classList.remove('has-field-error');
+          group.querySelectorAll('.field-error').forEach((errEl) => errEl.remove());
+        };
+        ctrl.addEventListener('input', clearError);
+        ctrl.addEventListener('change', clearError);
+      });
+    });
+  }
+
+  // 13. Smooth Auto-Dismiss for Flash Alerts
+  document.querySelectorAll('.flash-stack .alert').forEach((alertEl) => {
+    setTimeout(() => {
+      alertEl.classList.add('alert-hiding');
+      setTimeout(() => alertEl.remove(), 260);
+    }, 5500);
+  });
+
+  // 14. Landing Page Interactive Lucena City Map & Location Popup Cards
+  const mapEl = document.getElementById('lucenaLandingMap');
+  const mapDataEl = document.getElementById('lucenaMapLocationsData');
+  const mapModal = document.getElementById('lucenaMapModal');
+  if (mapEl && mapDataEl && typeof L !== 'undefined') {
+    let locations = [];
+    try {
+      locations = JSON.parse(mapDataEl.textContent || '[]');
+    } catch {
+      locations = [];
+    }
+
+    const lucenaCenter = [13.9373, 121.6174];
+    const lucenaBounds = L.latLngBounds(
+      [13.8850, 121.5550], // Southwest Lucena City
+      [13.9950, 121.6750]  // Northeast Lucena City
+    );
+
+    const map = L.map(mapEl, {
+      center: lucenaCenter,
+      zoom: 13,
+      minZoom: 12,
+      maxZoom: 18,
+      maxBounds: lucenaBounds,
+      maxBoundsViscosity: 1.0,
+      scrollWheelZoom: false,
+    });
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &bull; Lucena City, Quezon',
+      maxZoom: 19,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }).addTo(map);
+
+    // Subtle Lucena City focus perimeter
+    L.rectangle(lucenaBounds, {
+      color: '#B92D4B',
+      weight: 1.5,
+      opacity: 0.35,
+      fill: false,
+      dashArray: '6, 6',
+      interactive: false,
+    }).addTo(map);
+
+    const escapeHtml = (str) => {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    };
+
+    const modalTitleEl = document.getElementById('lucenaMapModalTitle');
+    const modalCountEl = document.getElementById('lucenaMapModalCount');
+    const modalTimelineLink = document.getElementById('lucenaMapModalTimelineLink');
+    const modalCardsEl = document.getElementById('lucenaMapModalCards');
+
+    const openLocationPopup = (loc) => {
+      if (!mapModal || !modalCardsEl) return;
+      if (modalTitleEl) modalTitleEl.textContent = loc.location_name;
+      if (modalCountEl) {
+        modalCountEl.textContent = `${loc.count} Available ${loc.count === 1 ? 'Space' : 'Spaces'}`;
+      }
+      if (modalTimelineLink && loc.filter_url) {
+        modalTimelineLink.href = loc.filter_url;
+      }
+
+      modalCardsEl.classList.toggle('single-card', loc.properties.length === 1);
+      modalCardsEl.innerHTML = loc.properties.map((p, idx) => {
+        const badgeNum = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
+        const verifiedHtml = p.landlord_verified
+          ? '<span style="color:var(--primary-action);font-weight:800;" title="Verified Lister">&#10003;</span>'
+          : '';
+        const landmarkHtml = p.landmark
+          ? ` &bull; ${escapeHtml(p.landmark)}`
+          : '';
+
+        return `
+          <article class="property-card lucena-map-prop-card">
+            <a href="${escapeHtml(p.detail_url)}" class="card-stretched-link" aria-label="View ${escapeHtml(p.title)}"></a>
+            <div class="card-media">
+              <span class="card-index-badge">${badgeNum}</span>
+              <div class="card-slides" style="display:block;">
+                <img
+                  src="${escapeHtml(p.image_url)}"
+                  onerror="this.onerror=null;this.src='${escapeHtml(p.fallback_image_url)}';"
+                  alt="${escapeHtml(p.title)}"
+                  class="card-slide active"
+                >
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-meta-top">
+                <span class="card-type-label">${escapeHtml(p.property_type)}</span>
+                <span class="status-pill status-available">Available</span>
+              </div>
+              <h3 class="card-title">
+                <a href="${escapeHtml(p.detail_url)}">${escapeHtml(p.title)}</a>
+              </h3>
+              <p class="card-location" style="margin-bottom:0.3rem;">
+                ${escapeHtml(p.street_address)}, Brgy. ${escapeHtml(p.barangay)}${landmarkHtml}
+              </p>
+              <div class="lucena-map-prop-specs">
+                <span>${escapeHtml(p.bedrooms)} BR</span>
+                <span>&bull;</span>
+                <span>${escapeHtml(p.bathrooms)} CR</span>
+                <span>&bull;</span>
+                <span>${escapeHtml(p.floor_area_sqm)} sqm</span>
+              </div>
+              <p style="font-size:0.76rem;color:var(--text-secondary);margin:0 0 0.85rem;">
+                Listed by <a href="${escapeHtml(p.landlord_url)}" class="card-landlord-link" style="font-weight:700;color:var(--text-primary);">${escapeHtml(p.landlord_name)}</a> ${verifiedHtml}
+              </p>
+              <div class="card-footer-row">
+                <div class="card-price">
+                  &#8369;${escapeHtml(p.monthly_rent)} <span>/ month</span>
+                </div>
+                <div class="card-rating">
+                  <span class="star-accent">&#9733;</span> ${escapeHtml(p.average_rating)}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      mapModal.classList.add('open');
+    };
+
+    const markerGroup = L.featureGroup();
+
+    locations.forEach((loc) => {
+      const countBadge = loc.count > 1
+        ? `<span class="lr-house-count-badge">${loc.count}</span>`
+        : '';
+
+      const houseIcon = L.divIcon({
+        className: 'lr-leaflet-house-icon',
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        tooltipAnchor: [0, -24],
+        html: `
+          <div class="lr-house-marker" role="button" tabindex="0" aria-label="${escapeHtml(loc.location_name)} — ${loc.count} available spaces">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20h14V9.5"></path>
+              <path d="M9.5 20v-6h5v6"></path>
+            </svg>
+            ${countBadge}
+          </div>
+        `,
+      });
+
+      const marker = L.marker([loc.lat, loc.lng], { icon: houseIcon });
+      marker.bindTooltip(
+        `${escapeHtml(loc.location_name)} &bull; ${loc.count} available ${loc.count === 1 ? 'space' : 'spaces'}`,
+        { direction: 'top', className: 'lr-map-tooltip', opacity: 1 }
+      );
+
+      marker.on('mouseover', () => {
+        const el = marker.getElement();
+        const inner = el && el.querySelector('.lr-house-marker');
+        if (inner) inner.classList.add('is-hovered');
+      });
+
+      marker.on('mouseout', () => {
+        const el = marker.getElement();
+        const inner = el && el.querySelector('.lr-house-marker');
+        if (inner) inner.classList.remove('is-hovered');
+      });
+
+      marker.on('click', () => {
+        openLocationPopup(loc);
+      });
+
+      marker.addTo(markerGroup);
+    });
+
+    markerGroup.addTo(map);
+
+    const fitLucenaMarkers = () => {
+      if (locations.length > 0) {
+        map.fitBounds(markerGroup.getBounds().pad(0.25), { maxZoom: 14 });
+      } else {
+        map.setView(lucenaCenter, 13);
+      }
+    };
+
+    fitLucenaMarkers();
+
+    const resetBtn = document.getElementById('resetLucenaMapBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', fitLucenaMarkers);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mapModal.classList.contains('open')) {
+        mapModal.classList.remove('open');
+      }
+    });
+  }
+});

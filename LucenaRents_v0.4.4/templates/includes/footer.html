@@ -1,0 +1,79 @@
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="{% if user.is_authenticated %}{% url user.home_url_name %}{% else %}{% url 'properties:landing' %}{% endif %}" class="brand-logo">
+        <span class="brand-dot"></span>
+        <span>LUCENA<span class="brand-accent">RENTS</span></span>
+      </a>
+      <p>
+        A community-built rental marketplace connecting verified Lucena City property owners with students, working professionals, and local families.
+      </p>
+      <p class="footer-meta">&copy; 2026 LucenaRents &bull; Lucena City, Quezon Province, Philippines</p>
+    </div>
+
+    {% if user.is_authenticated and user.is_admin_role %}
+      <div class="footer-col">
+        <h4>ADMINISTRATION</h4>
+        <ul>
+          <li><a href="{% url 'interactions:admin_dashboard' %}?tab=verifications">Pending Verifications</a></li>
+          <li><a href="{% url 'interactions:admin_dashboard' %}?tab=reports">Open Reports</a></li>
+          <li><a href="{% url 'interactions:admin_dashboard' %}?tab=users">Member Accounts</a></li>
+          <li><a href="{% url 'interactions:admin_dashboard' %}?tab=properties">Property Inventory</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>SYSTEM</h4>
+        <ul>
+          <li><a href="{% url 'properties:timeline' %}">Public Marketplace</a></li>
+          <li><a href="{% url 'interactions:notifications' %}">Notifications</a></li>
+          <li><a href="{% url 'accounts:profile' %}">Account Settings</a></li>
+        </ul>
+      </div>
+    {% elif user.is_authenticated and user.is_landlord_role %}
+      <div class="footer-col">
+        <h4>LANDLORD WORKSPACE</h4>
+        <ul>
+          <li><a href="{% url 'interactions:landlord_dashboard' %}?tab=listings">My Listings</a></li>
+          <li><a href="{% url 'interactions:landlord_dashboard' %}?tab=leases">Tenants &amp; Leases</a></li>
+          <li><a href="{% url 'interactions:landlord_dashboard' %}?tab=viewings">Viewing Requests</a></li>
+          <li><a href="{% url 'properties:create' %}">+ List a Property</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>ACCOUNT &amp; TRUST</h4>
+        <ul>
+          <li><a href="{% url 'accounts:landlord_verification' %}">Verified Lister Badge</a></li>
+          <li><a href="{% url 'interactions:inbox' %}">Tenant Messages</a></li>
+          <li><a href="{% url 'accounts:profile' %}">Profile &amp; Settings</a></li>
+          <li><a href="{% url 'properties:contact' %}">Contact Support</a></li>
+        </ul>
+      </div>
+    {% else %}
+      <div class="footer-col">
+        <h4>EXPLORE</h4>
+        <ul>
+          <li><a href="{% url 'properties:timeline' %}">Browse Rentals</a></li>
+          <li><a href="{% url 'properties:timeline' %}?type=APARTMENT">Apartments in Lucena</a></li>
+          <li><a href="{% url 'properties:timeline' %}?type=BOARDING_HOUSE">Student Boarding Houses</a></li>
+          <li><a href="{% url 'properties:timeline' %}?type=BEDSPACE">Affordable Bedspaces</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>RENTER ACCOUNT</h4>
+        <ul>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'interactions:renter_dashboard' %}">Renter Hub</a></li>
+            <li><a href="{% url 'properties:saved' %}">Saved Homes</a></li>
+            <li><a href="{% url 'properties:recently_viewed' %}">Recently Viewed</a></li>
+            <li><a href="{% url 'accounts:profile' %}">Profile &amp; Settings</a></li>
+          {% else %}
+            <li><a href="{% url 'accounts:login' %}">Sign In</a></li>
+            <li><a href="{% url 'accounts:register' %}">Create Account</a></li>
+            <li><a href="{% url 'properties:about' %}">How It Works</a></li>
+            <li><a href="{% url 'properties:contact' %}">Contact Support</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+</footer>

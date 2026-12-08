@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Create Account — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width:560px;">
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <p class="eyebrow eyebrow-crimson" style="margin-bottom:0.35rem;">JOIN LUCENARENTS</p>
+      <h1 style="font-size:1.75rem;font-weight:800;margin:0 0 0.35rem;">Create your account</h1>
+      <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">Choose your account type to get started in Lucena City.</p>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.website_hp }}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <div class="form-group">
+        <label>{{ form.role.label }} *</label>
+        <div class="role-selector-grid">
+          {% for radio in form.role %}
+            <label class="role-option-card" for="{{ radio.id_for_label }}">
+              {{ radio.tag }}
+              <span class="role-option-content">
+                <strong>{% if radio.data.value == 'RENTER' %}Renter{% else %}Landlord{% endif %}</strong>
+                <small>{% if radio.data.value == 'RENTER' %}Browse homes, save favorites &amp; chat with listers{% else %}Publish properties, manage viewings &amp; leases{% endif %}</small>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if form.role.errors %}<div class="field-error">{{ form.role.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="{{ form.first_name.id_for_label }}">First Name *</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<div class="field-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.last_name.id_for_label }}">Last Name *</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<div class="field-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="{{ form.username.id_for_label }}">Username *</label>
+          {{ form.username }}
+          {% if form.username.errors %}<div class="field-error">{{ form.username.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.phone_number.id_for_label }}">Philippine Mobile No. *</label>
+          {{ form.phone_number }}
+          {% if form.phone_number.errors %}<div class="field-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="{{ form.email.id_for_label }}">Email Address *</label>
+          {{ form.email }}
+          {% if form.email.errors %}<div class="field-error">{{ form.email.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.barangay.id_for_label }}">Barangay in Lucena *</label>
+          {{ form.barangay }}
+          {% if form.barangay.errors %}<div class="field-error">{{ form.barangay.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="{{ form.password.id_for_label }}">Password *</label>
+          {{ form.password }}
+          <div class="field-help">10+ characters with uppercase, lowercase, number &amp; symbol.</div>
+          {% if form.password.errors %}<div class="field-error">{{ form.password.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.confirm_password.id_for_label }}">Confirm Password *</label>
+          {{ form.confirm_password }}
+          {% if form.confirm_password.errors %}<div class="field-error">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="display:flex;align-items:flex-start;gap:0.55rem;font-weight:500;font-size:0.84rem;color:var(--text-secondary);">
+          {{ form.terms_accepted }}
+          <span>I agree to the LucenaRents community safety guidelines and confirm my registration details are accurate.</span>
+        </label>
+        {% if form.terms_accepted.errors %}<div class="field-error">{{ form.terms_accepted.errors.0 }}</div>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+    </form>
+
+    <div style="text-align:center;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border-default);font-size:0.86rem;color:var(--text-secondary);">
+      Already have an account? <a href="{% url 'accounts:login' %}" style="font-weight:700;">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

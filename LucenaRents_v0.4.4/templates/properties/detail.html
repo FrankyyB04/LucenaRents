@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+{% block title %}{{ property.title }} — LucenaRents{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+    <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">&larr; Back to Browse Homes</a>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      {% if user.is_authenticated and user.is_renter_role %}
+        <form method="post" action="{% url 'properties:toggle_save' property.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn {% if is_saved %}btn-primary{% else %}btn-outline{% endif %} btn-sm">
+            {% if is_saved %}&#9829; Saved{% else %}&#9825; Save Home{% endif %}
+          </button>
+        </form>
+      {% endif %}
+      {% if user.is_authenticated and property.landlord != user %}
+        <form method="post" action="{% url 'properties:toggle_hide' property.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">
+            {% if is_hidden %}Unhide Listing{% else %}Hide Listing{% endif %}
+          </button>
+        </form>
+        <button type="button" class="btn btn-danger-outline btn-sm" data-open-modal="reportModal">Report Listing</button>
+      {% endif %}
+      {% if user == property.landlord or user.is_admin_role %}
+        <a href="{% url 'properties:edit' property.pk %}" class="btn btn-outline btn-sm">Edit Listing</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Photo Gallery -->
+  <div class="detail-gallery">
+    <div class="detail-main-photo" data-slider>
+      <div class="slider-track">
+        {% if property.images.exists %}
+          {% for img in property.images.all %}
+            <img src="{{ img.image.url }}" alt="{{ property.title }} photo {{ forloop.counter }}" class="slider-slide {% if forloop.first %}active{% endif %}">
+          {% endfor %}
+        {% else %}
+          <img src="{% static 'images/placeholder-1.jpg' %}" alt="{{ property.title }}" class="slider-slide active">
+        {% endif %}
+      </div>
+      {% if property.images.count > 1 %}
+        <button type="button" class="slider-arrow prev" data-slider-prev aria-label="Previous photo">&#8249;</button>
+        <button type="button" class="slider-arrow next" data-slider-next aria-label="Next photo">&#8250;</button>
+        <div class="slider-dots">
+          {% for img in property.images.all %}
+            <span class="slider-dot {% if forloop.first %}active{% endif %}"></span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-side-photos">
+      {% for img in property.images.all|slice:"1:3" %}
+        <img src="{{ img.image.url }}" alt="Preview {{ forloop.counter }}">
+      {% empty %}
+        <img src="{% static 'images/placeholder-2.jpg' %}" alt="Interior preview">
+        <img src="{% static 'images/placeholder-3.jpg' %}" alt="Room preview">
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Detail Content Layout -->
+  <div class="detail-layout">
+    <div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.55rem;">
+        <span class="status-pill {% if property.availability_status == 'AVAILABLE' %}status-available{% elif property.availability_status == 'RESERVED' %}status-reserved{% else %}status-occupied{% endif %}">
+          {{ property.get_availability_status_display }}
+        </span>
+        <span class="pill-chip">{{ property.get_property_type_display }}</span>
+        {% if property.is_archived %}<span class="status-pill status-occupied">Archived</span>{% endif %}
+        {% if not property.is_published %}<span class="status-pill status-reserved">Draft (Awaiting Verification)</span>{% endif %}
+      </div>
+
+      <h1 style="font-size:1.85rem;font-weight:800;margin:0 0 0.4rem;">{{ property.title }}</h1>
+      <p style="font-size:0.95rem;color:var(--text-secondary);margin:0 0 1.25rem;">
+        {{ property.street_address }}, Brgy. {{ property.barangay }}, Lucena City
+        {% if property.landmark %} &bull; <strong>Near {{ property.landmark }}</strong>{% endif %}
+      </p>
+
+      <div class="surface-panel" style="margin-bottom:1.25rem;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem;">
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-secondary);text-transform:uppercase;font-weight:700;">Bedrooms</div>
+            <div style="font-size:1.15rem;font-weight:800;">{{ property.bedrooms }}</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-secondary);text-transform:uppercase;font-weight:700;">Bathrooms</div>
+            <div style="font-size:1.15rem;font-weight:800;">{{ property.bathrooms }}</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-secondary);text-transform:uppercase;font-weight:700;">Max Occupants</div>
+            <div style="font-size:1.15rem;font-weight:800;">{{ property.max_occupants }} pax</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-secondary);text-transform:uppercase;font-weight:700;">Floor Area</div>
+            <div style="font-size:1.15rem;font-weight:800;">{% if property.floor_area_sqm %}{{ property.floor_area_sqm }} sqm{% else %}Standard{% endif %}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface-panel" style="margin-bottom:1.25rem;">
+        <h3 style="margin:0 0 0.65rem;">About this property</h3>
+        <p style="margin:0;line-height:1.65;color:var(--text-primary);white-space:pre-line;">{{ property.description }}</p>
+
+        {% if property.amenity_labels %}
+          <h4 style="margin:1.35rem 0 0.65rem;">Amenities &amp; Features</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            {% for label in property.amenity_labels %}
+              <span class="pill-chip" style="background:var(--surface-soft);color:var(--text-primary);">&#10003; {{ label }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if property.house_rules %}
+          <h4 style="margin:1.35rem 0 0.5rem;">House Rules &amp; Lease Terms</h4>
+          <p style="margin:0;font-size:0.9rem;color:var(--text-secondary);white-space:pre-line;">{{ property.house_rules }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Location Map -->
+      <div class="surface-panel" style="margin-bottom:1.25rem;">
+        <h3 style="margin:0 0 0.35rem;">Neighborhood Location in Lucena City</h3>
+        <p style="font-size:0.84rem;color:var(--text-secondary);margin:0 0 0.85rem;">Brgy. {{ property.barangay }}, Lucena City, Quezon</p>
+        <div id="propertyDetailMap" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-barangay="{{ property.barangay }}" style="height:250px;border-radius:var(--radius-md);border:1px solid var(--border-default);"></div>
+      </div>
+
+      <!-- Property Reviews -->
+      <div class="surface-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+          <div>
+            <h3 style="margin:0;">Property Reviews ({{ property.review_count }})</h3>
+            {% if property.average_rating %}
+              <div style="font-size:0.86rem;color:var(--text-secondary);"><span class="star-accent">&#9733;</span> {{ property.average_rating }} out of 5</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if user.is_authenticated and user != property.landlord and not is_blocked_with_landlord %}
+          <form method="post" action="{% url 'interactions:submit_review' property.pk %}" style="margin-bottom:1.35rem;padding-bottom:1.35rem;border-bottom:1px solid var(--border-default);">
+            {% csrf_token %}
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Your Rating</label>
+                {{ review_form.rating }}
+              </div>
+              <div class="form-group">
+                <label>Comment</label>
+                {{ review_form.comment }}
+              </div>
+            </div>
+            <button type="submit" class="btn btn-soft btn-sm">{% if user_review %}Update Review{% else %}Post Property Review{% endif %}</button>
+          </form>
+        {% endif %}
+
+        {% for rev in reviews %}
+          <div style="padding:0.85rem 0;border-bottom:1px solid var(--border-default);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <a href="{% url 'accounts:public_profile' rev.reviewer.username %}" style="font-weight:700;font-size:0.88rem;color:var(--text-primary);">{{ rev.reviewer.display_name }}</a>
+              <span class="star-accent" style="font-weight:700;font-size:0.85rem;">&#9733; {{ rev.rating }}/5</span>
+            </div>
+            <p style="margin:0.35rem 0 0.2rem;font-size:0.88rem;">{{ rev.comment }}</p>
+            <span style="font-size:0.74rem;color:var(--text-secondary);">{{ rev.created_at|date:"M d, Y" }}</span>
+          </div>
+        {% empty %}
+          <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">No reviews yet for this property.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Sticky Right Sidebar: Pricing, Lister Profile & Viewing Booking -->
+    <aside>
+      <div class="surface-panel" style="position:sticky;top:84px;">
+        <div style="display:flex;align-items:baseline;gap:0.35rem;margin-bottom:0.25rem;">
+          <span style="font-size:1.75rem;font-weight:800;color:var(--primary-action);">&#8369;{{ property.monthly_rent|floatformat:0|intcomma }}</span>
+          <span style="font-size:0.86rem;color:var(--text-secondary);">/ month</span>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:1.1rem;padding-bottom:1rem;border-bottom:1px solid var(--border-default);">
+          Deposit: &#8369;{{ property.security_deposit|floatformat:0|intcomma }} &bull; {{ property.advance_months }} mo. advance
+        </div>
+
+        <!-- Lister Card -->
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+          <div class="soft-avatar">
+            {% if property.landlord.avatar %}<img src="{{ property.landlord.avatar.url }}" alt="{{ property.landlord.display_name }}">{% else %}{{ property.landlord.initials }}{% endif %}
+          </div>
+          <div style="min-width:0;flex:1;">
+            <a href="{% url 'accounts:public_profile' property.landlord.username %}" style="font-weight:800;font-size:0.95rem;color:var(--text-primary);display:block;">
+              {{ property.landlord.display_name }}
+            </a>
+            <div style="font-size:0.78rem;color:var(--text-secondary);">
+              {% if property.landlord.is_verified_lister %}<span style="color:var(--success);font-weight:700;">&#10003; Verified Lister</span> &bull; {% endif %}
+              <span class="star-accent">&#9733;</span> {% if property.landlord.lister_rating_avg %}{{ property.landlord.lister_rating_avg }} ({{ property.landlord.lister_rating_count }}){% else %}New lister{% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% if user.is_authenticated %}
+          {% if user == property.landlord %}
+            <a href="{% url 'interactions:landlord_dashboard' %}" class="btn btn-primary btn-block">Manage in Landlord Dashboard</a>
+          {% elif is_blocked_with_landlord %}
+            <div class="alert alert-warning" style="margin:0;">Messaging and viewing requests are unavailable due to an active user block.</div>
+          {% else %}
+            <form method="post" action="{% url 'interactions:start_conversation' property.pk %}" style="margin-bottom:0.85rem;">
+              {% csrf_token %}
+              <div class="form-group" style="margin-bottom:0.55rem;">
+                <textarea name="initial_message" rows="2" placeholder="Hi {{ property.landlord.first_name|default:property.landlord.username }}, is this unit still available?"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Message Lister</button>
+            </form>
+
+            <div style="padding-top:0.95rem;border-top:1px solid var(--border-default);">
+              <h4 style="margin:0 0 0.65rem;font-size:0.92rem;">Schedule a Property Viewing</h4>
+              <form method="post" action="{% url 'interactions:request_viewing' property.pk %}">
+                {% csrf_token %}
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Preferred Date</label>
+                    {{ viewing_form.preferred_date }}
+                  </div>
+                  <div class="form-group">
+                    <label>Time</label>
+                    {{ viewing_form.preferred_time }}
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Notes (optional)</label>
+                  {{ viewing_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-soft btn-block btn-sm">Request Viewing</button>
+              </form>
+            </div>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary btn-block">Sign in to Message or Book Viewing</a>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+
+{% if user.is_authenticated and property.landlord != user %}
+<div class="modal-backdrop" id="reportModal">
+  <div class="modal-dialog" style="text-align:left;max-width:460px;">
+    <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+    <h3 style="margin:0 0 0.35rem;">Report this listing</h3>
+    <p style="font-size:0.84rem;color:var(--text-secondary);margin:0 0 1rem;">Help keep LucenaRents accurate and safe for everyone.</p>
+    <form method="post" action="{% url 'interactions:report_property' property.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Reason</label>
+        <select name="reason" required>
+          <option value="FAKE">Suspected Fake or Misleading Listing</option>
+          <option value="OCCUPIED">Already Occupied / Outdated Status</option>
+          <option value="SCAM">Suspicious Payment or Scam Behavior</option>
+          <option value="INAPPROPRIATE">Inappropriate Content</option>
+          <option value="OTHER">Other Policy Concern</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Details</label>
+        <textarea name="details" rows="3" required placeholder="Describe the issue..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Submit Report</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const mapEl = document.getElementById('propertyDetailMap');
+      if (!mapEl || typeof L === 'undefined') return;
+      const lat = parseFloat(mapEl.dataset.lat) || 13.9373;
+      const lng = parseFloat(mapEl.dataset.lng) || 121.6174;
+      const brgy = mapEl.dataset.barangay || 'Lucena City';
+      const lucenaBounds = L.latLngBounds([13.8850, 121.5550], [13.9950, 121.6750]);
+      const map = L.map('propertyDetailMap', {
+        center: [lat, lng],
+        zoom: 15,
+        minZoom: 12,
+        maxZoom: 18,
+        maxBounds: lucenaBounds,
+        maxBoundsViscosity: 1.0
+      });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+      }).addTo(map);
+      L.marker([lat, lng]).addTo(map).bindPopup('<strong>Brgy. ' + brgy + '</strong><br>Lucena City, Quezon').openPopup();
+    });
+  </script>
+{% endblock %}

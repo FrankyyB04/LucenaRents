@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+{% block title %}Landlord Dashboard — LucenaRents{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <div class="workspace-header">
+    <div>
+      <div class="coral-dash"></div>
+      <p class="eyebrow">LANDLORD STUDIO</p>
+      <h1 class="workspace-title">My Listings &amp; Workspace</h1>
+      <p class="workspace-subtitle">Manage property availability, track renter engagement, review leases, and confirm viewings.</p>
+    </div>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+      <a href="{% url 'accounts:landlord_verification' %}" class="btn btn-outline btn-sm">
+        {% if user.is_verified_lister %}&#10003; Verified Lister{% else %}Get Verified Badge{% endif %}
+      </a>
+      <a href="{% url 'properties:create' %}" class="btn btn-primary btn-sm">+ List a Property</a>
+    </div>
+  </div>
+
+  {% if not user.can_publish_listings %}
+    <div class="alert alert-warning">
+      <strong>Action Required to Go Live:</strong>
+      {% if user.landlord_status == 'PENDING' %}
+        Your ID verification is currently under review by an administrator. Any listings you create now are saved as drafts and will automatically publish once approved.
+      {% else %}
+        Submit your valid government ID or barangay permit on the <a href="{% url 'accounts:landlord_verification' %}" style="font-weight:700;text-decoration:underline;">Verification Page</a> so your listings can appear on the LucenaRents timeline and map.
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <!-- KPI Summary Strip -->
+  <div class="stats-strip">
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-label">Total Listings</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--success);">{{ stats.available }}</div>
+      <div class="stat-label">Available</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--primary-action);">{{ stats.total_views }}</div>
+      <div class="stat-label">Total Views</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total_saves }}</div>
+      <div class="stat-label">Saved by Renters</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value">{{ stats.total_inquiries }}</div>
+      <div class="stat-label">Active Inquiries</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-value" style="color:var(--success);">{{ stats.conversion_rate }}%</div>
+      <div class="stat-label">Deal Conversion</div>
+    </div>
+  </div>
+
+  <!-- Horizontal Section Tabs -->
+  <div class="workspace-tabs" role="tablist">
+    <a href="?tab=listings{% if status_filter %}&listing_status={{ status_filter }}{% endif %}" class="workspace-tab-btn {% if active_tab == 'listings' %}active{% endif %}">
+      My Listings <span class="tab-count">{{ stats.total }}</span>
+    </a>
+    <a href="?tab=leases" class="workspace-tab-btn {% if active_tab == 'leases' %}active{% endif %}">
+      Tenants &amp; Leases <span class="tab-count">{{ stats.active_leases }}</span>
+    </a>
+    <a href="?tab=viewings" class="workspace-tab-btn {% if active_tab == 'viewings' %}active{% endif %}">
+      Viewing Requests <span class="tab-count">{{ stats.pending_viewings }}</span>
+    </a>
+  </div>
+
+  {% if active_tab == 'listings' %}
+    <!-- Listing Performance & Analytics Chart -->
+    {% if property_analytics %}
+      <div class="surface-panel" style="margin-bottom:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">
+          <div>
+            <h3 style="margin:0;">Listing Engagement Analytics</h3>
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin:0.15rem 0 0;">Views, saves, and renter inquiries across your Lucena City properties.</p>
+          </div>
+          <span style="font-size:0.78rem;color:var(--text-secondary);">{{ stats.deals_closed }} deal{{ stats.deals_closed|pluralize }} closed</span>
+        </div>
+
+        <div class="analytics-bar-list">
+          {% for item in property_analytics %}
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-meta">
+                <a href="{{ item.property.get_absolute_url }}" style="font-weight:700;color:var(--text-primary);font-size:0.86rem;">{{ item.property.title }}</a>
+                <span style="font-size:0.78rem;color:var(--text-secondary);">
+                  <strong>{{ item.views }}</strong> views &bull; <strong>{{ item.saves }}</strong> saves &bull; <strong>{{ item.inquiries }}</strong> inquiries
+                  {% if item.rating %} &bull; <span class="star-accent">&#9733;</span> {{ item.rating }}{% endif %}
+                </span>
+              </div>
+              <div class="analytics-bar-track">
+                <div class="analytics-bar-fill" style="width:{{ item.bar_pct }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Status Filter Pills -->
+    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:1rem;">
+      <a href="?tab=listings" class="btn {% if not status_filter %}btn-primary{% else %}btn-outline{% endif %} btn-sm">All ({{ stats.total }})</a>
+      <a href="?tab=listings&listing_status=AVAILABLE" class="btn {% if status_filter == 'AVAILABLE' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Available ({{ stats.available }})</a>
+      <a href="?tab=listings&listing_status=RESERVED" class="btn {% if status_filter == 'RESERVED' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Reserved ({{ stats.reserved }})</a>
+      <a href="?tab=listings&listing_status=OCCUPIED" class="btn {% if status_filter == 'OCCUPIED' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Occupied ({{ stats.occupied }})</a>
+      <a href="?tab=listings&listing_status=ARCHIVED" class="btn {% if status_filter == 'ARCHIVED' %}btn-primary{% else %}btn-outline{% endif %} btn-sm">Archived ({{ stats.archived }})</a>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:0.9rem;">
+      {% for prop in my_properties %}
+        <div class="surface-panel" style="display:flex;justify-content:space-between;align-items:center;gap:1.1rem;flex-wrap:wrap;">
+          <div style="display:flex;gap:1rem;align-items:center;min-width:260px;flex:1;">
+            <img src="{% if prop.primary_image %}{{ prop.primary_image.image.url }}{% else %}{% static 'images/placeholder-1.jpg' %}{% endif %}" alt="{{ prop.title }}" style="width:94px;height:72px;object-fit:cover;border-radius:var(--radius-sm);">
+            <div>
+              <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;margin-bottom:0.25rem;">
+                <span class="status-pill {% if prop.availability_status == 'AVAILABLE' %}status-available{% elif prop.availability_status == 'RESERVED' %}status-reserved{% else %}status-occupied{% endif %}">
+                  {{ prop.get_availability_status_display }}
+                </span>
+                {% if not prop.is_published %}
+                  <span class="status-pill status-reserved">Draft (Pending Verification)</span>
+                {% endif %}
+                {% if prop.is_archived %}
+                  <span class="status-pill status-occupied">Archived</span>
+                {% endif %}
+                <span style="font-size:0.75rem;color:var(--text-secondary);">
+                  Brgy. {{ prop.barangay }} &bull; &#8369;{{ prop.monthly_rent|floatformat:0|intcomma }}/mo
+                </span>
+              </div>
+              <a href="{{ prop.get_absolute_url }}" style="font-weight:800;font-size:0.98rem;color:var(--text-primary);">{{ prop.title }}</a>
+              <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:0.2rem;">
+                {{ prop.views_count }} views &bull; {{ prop.saves_count }} saves &bull; {{ prop.inquiries_count }} inquiries
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <form method="post" action="{% url 'properties:status_update' prop.pk %}" style="display:inline-flex;gap:0.35rem;">
+              {% csrf_token %}
+              <select name="availability_status" class="sidebar-select" style="margin:0;padding:0.42rem 0.65rem;font-size:0.78rem;" onchange="this.form.submit()">
+                {% for code, label in prop.AvailabilityStatus.choices %}
+                  <option value="{{ code }}" {% if prop.availability_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+
+            <form method="post" action="{% url 'properties:toggle_archive' prop.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm">
+                {% if prop.is_archived %}Restore{% else %}Archive{% endif %}
+              </button>
+            </form>
+
+            <a href="{% url 'properties:edit' prop.pk %}" class="btn btn-outline btn-sm">Edit</a>
+
+            <form method="post" action="{% url 'properties:delete' prop.pk %}" onsubmit="return confirm('Delete this property listing permanently?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div class="surface-panel" style="text-align:center;padding:2.5rem;">
+          <h3 style="margin:0 0 0.4rem;">No properties in this view</h3>
+          <p style="color:var(--text-secondary);margin:0 0 1rem;">Publish your first apartment, room, or boarding house in Lucena City.</p>
+          <a href="{% url 'properties:create' %}" class="btn btn-primary btn-sm">+ Create Property Listing</a>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% elif active_tab == 'leases' %}
+    <div class="surface-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">
+        <div>
+          <h3 style="margin:0;">Confirmed Tenants &amp; Lease History</h3>
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin:0.15rem 0 0;">Automatically recorded when you mark a chat deal as "Deal's Made".</p>
+        </div>
+      </div>
+
+      {% if managed_rentals %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Renter</th>
+                <th>Move-In Date</th>
+                <th>Monthly Rent</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rec in managed_rentals %}
+                <tr>
+                  <td><a href="{{ rec.property.get_absolute_url }}" style="font-weight:700;">{{ rec.property.title }}</a></td>
+                  <td>
+                    <a href="{% url 'accounts:public_profile' rec.renter.username %}" style="font-weight:700;color:var(--text-primary);">{{ rec.renter.display_name }}</a>
+                    <div style="font-size:0.75rem;color:var(--text-secondary);">{{ rec.renter.phone_number }}</div>
+                  </td>
+                  <td>{{ rec.start_date|date:"M d, Y" }}</td>
+                  <td>&#8369;{{ rec.monthly_rent|floatformat:0|intcomma }}</td>
+                  <td>
+                    <span class="status-pill {% if rec.status == 'CURRENT' %}status-available{% else %}status-occupied{% endif %}">
+                      {{ rec.get_status_display }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if rec.status == 'CURRENT' %}
+                      <form method="post" action="{% url 'interactions:end_rental_record' rec.pk %}" onsubmit="return confirm('Mark this tenancy as completed and reopen the listing as Available?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline btn-sm">Complete Lease &amp; Reopen</button>
+                      </form>
+                    {% else %}
+                      <span style="font-size:0.76rem;color:var(--text-secondary);">Ended {{ rec.end_date|date:"M d, Y" }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">No confirmed tenancies yet. When a renter finalizes a lease in Messages, select "Deal's Made" to record it here.</p>
+      {% endif %}
+    </div>
+
+  {% elif active_tab == 'viewings' %}
+    <div class="surface-panel">
+      <h3 style="margin:0 0 0.85rem;">Incoming Viewing Requests</h3>
+      {% if incoming_viewings %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Renter</th>
+                <th>Requested Schedule</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for vr in incoming_viewings %}
+                <tr>
+                  <td><strong>{{ vr.property.title }}</strong></td>
+                  <td>
+                    <a href="{% url 'accounts:public_profile' vr.renter.username %}" style="font-weight:700;color:var(--text-primary);">{{ vr.renter.display_name }}</a><br>
+                    <span style="font-size:0.76rem;color:var(--text-secondary);">{{ vr.renter.phone_number }}</span>
+                  </td>
+                  <td>{{ vr.preferred_date|date:"M d, Y" }} at {{ vr.preferred_time }}</td>
+                  <td><span class="status-pill {% if vr.status == 'APPROVED' %}status-available{% elif vr.status == 'PENDING' %}status-reserved{% else %}status-occupied{% endif %}">{{ vr.get_status_display }}</span></td>
+                  <td>
+                    {% if vr.status == 'PENDING' %}
+                      <form method="post" action="{% url 'interactions:manage_viewing' vr.pk %}" style="display:inline-flex;gap:0.35rem;">
+                        {% csrf_token %}
+                        <button type="submit" name="status" value="APPROVED" class="btn btn-primary btn-sm">Approve</button>
+                        <button type="submit" name="status" value="DECLINED" class="btn btn-outline btn-sm">Decline</button>
+                      </form>
+                    {% else %}
+                      <span style="font-size:0.78rem;color:var(--text-secondary);">Handled</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin:0;">No viewing requests received yet.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
