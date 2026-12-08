@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 2. User Avatar Dropdown Menu
-  const userMenuBtn = document.getElementById('userMenuBtn');
+  const userMenuBtn = document.getElementById('userMenuTrigger') || document.getElementById('userMenuBtn');
   const userDropdown = document.getElementById('userDropdown');
   if (userMenuBtn && userDropdown) {
     userMenuBtn.addEventListener('click', (e) => {
@@ -21,12 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. Property Card Multi-Photo Carousel
+  // 3. Property Card & Detail Multi-Photo Carousel
   document.querySelectorAll('[data-slider]').forEach((slider) => {
-    const slides = slider.querySelectorAll('.card-slide');
+    const slides = slider.querySelectorAll('.card-slide, .slider-slide');
     const dots = slider.querySelectorAll('.slider-dot');
-    const prevBtn = slider.querySelector('.slider-prev');
-    const nextBtn = slider.querySelector('.slider-next');
+    const prevBtn = slider.querySelector('.slider-prev, [data-slider-prev]');
+    const nextBtn = slider.querySelector('.slider-next, [data-slider-next]');
     if (slides.length <= 1) return;
 
     let idx = 0;
