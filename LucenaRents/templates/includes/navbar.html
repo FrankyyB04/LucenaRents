@@ -144,8 +144,8 @@
           </div>
         </div>
       {% else %}
-        <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">Log In</a>
-        <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Create Account</a>
+        <button type="button" class="btn btn-outline btn-sm" data-open-auth="login">Log In</button>
+        <button type="button" class="btn btn-primary btn-sm" data-open-auth="register">Create Account</button>
       {% endif %}
     </div>
   </div>

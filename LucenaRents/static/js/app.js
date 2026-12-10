@@ -451,4 +451,102 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+  
+  // 15. Popup-Only Log In & Registration Modal Controller
+  const loginModal = document.getElementById('authLoginModal');
+  const registerModal = document.getElementById('authRegisterModal');
+
+  if (loginModal || registerModal) {
+    const syncBodyScrollLock = () => {
+      const anyOpen =
+        (loginModal && loginModal.classList.contains('open')) ||
+        (registerModal && registerModal.classList.contains('open'));
+      document.body.classList.toggle('auth-modal-open', Boolean(anyOpen));
+    };
+
+    const setAuthNextUrl = (nextUrl) => {
+      if (!nextUrl) return;
+      document.querySelectorAll('.js-auth-next-input').forEach((input) => {
+        input.value = nextUrl;
+      });
+    };
+
+    const closeAllAuthModals = () => {
+      [loginModal, registerModal].forEach((modal) => {
+        if (modal) {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+        }
+      });
+      syncBodyScrollLock();
+    };
+
+    const openAuthModal = (mode, nextUrl = '') => {
+      closeAllAuthModals();
+      if (nextUrl) setAuthNextUrl(nextUrl);
+
+      const target = mode === 'register' ? registerModal : loginModal;
+      if (!target) return;
+
+      target.classList.add('open');
+      target.setAttribute('aria-hidden', 'false');
+      syncBodyScrollLock();
+
+      const firstInput = target.querySelector('input:not([type="hidden"]):not([type="radio"])');
+      if (firstInput) setTimeout(() => firstInput.focus(), 60);
+    };
+
+    // Buttons with data-open-auth="login" or "register"
+    document.querySelectorAll('[data-open-auth]').forEach((trigger) => {
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        const mode = trigger.dataset.openAuth;
+        const nextUrl = trigger.dataset.authNext || (window.location.pathname + window.location.search);
+        openAuthModal(mode, nextUrl);
+      });
+    });
+
+    // Intercept any remaining /accounts/login/ or /accounts/register/ links site-wide
+    document.querySelectorAll('a[href*="/accounts/login"], a[href*="/accounts/register"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const url = new URL(link.href, window.location.origin);
+        const mode = url.pathname.includes('/register') ? 'register' : 'login';
+        const nextParam = url.searchParams.get('next') || (window.location.pathname + window.location.search);
+        openAuthModal(mode, nextParam);
+      });
+    });
+
+    // Switch between Log In and Create Account inside the popup
+    document.querySelectorAll('[data-switch-auth]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openAuthModal(btn.dataset.switchAuth);
+      });
+    });
+
+    // Close on 'X' button or clicking the blurred dark backdrop
+    document.querySelectorAll('[data-close-auth-modal]').forEach((btn) => {
+      btn.addEventListener('click', closeAllAuthModals);
+    });
+
+    [loginModal, registerModal].forEach((modal) => {
+      if (!modal) return;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeAllAuthModals();
+      });
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllAuthModals();
+    });
+
+    // Auto-open if redirected back with validation errors or ?next=
+    if (
+      (loginModal && loginModal.dataset.autoOpen === 'true') ||
+      (registerModal && registerModal.dataset.autoOpen === 'true')
+    ) {
+      syncBodyScrollLock();
+    }
+  }
 });

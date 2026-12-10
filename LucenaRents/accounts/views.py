@@ -19,9 +19,19 @@ from properties.models import Property, SavedProperty
 DUMMY_HASH = make_password("LucenaRentsDummyConstantTimeCheck!2026")
 
 
+def _safe_return_url(request, fallback='properties:landing'):
+    return_to = request.POST.get('return_to') or request.GET.get('return_to') or ''
+    if return_to and url_has_allowed_host_and_scheme(return_to, allowed_hosts={request.get_host()}):
+        if not return_to.startswith('/accounts/login') and not return_to.startswith('/accounts/register'):
+            return return_to
+    return fallback
+
+
 def register_view(request):
     if request.user.is_authenticated:
         return redirect(request.user.home_url_name)
+
+    next_url = request.GET.get('next') or request.POST.get('next') or ''
 
     if request.method == 'POST':
         form = SecureRegistrationForm(request.POST)
@@ -42,11 +52,33 @@ def register_view(request):
                 request,
                 f"Welcome to LucenaRents, {user.first_name}! Explore verified homes across Lucena City."
             )
+            if (
+                next_url
+                and not next_url.startswith('/dashboard/admin')
+                and not next_url.startswith('/dashboard/landlord')
+                and not next_url.startswith('/properties/create')
+                and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()})
+            ):
+                return redirect(next_url)
             return redirect('properties:landing')
-    else:
-        form = SecureRegistrationForm()
 
-    return render(request, 'accounts/register.html', {'form': form})
+        safe_post = {
+            k: v for k, v in request.POST.items()
+            if k not in ('password', 'confirm_password', 'csrfmiddlewaretoken')
+        }
+        request.session['auth_modal_state'] = {
+            'mode': 'register',
+            'next': next_url,
+            'post': safe_post,
+            'errors': {field: list(errs) for field, errs in form.errors.items()},
+        }
+        return redirect(_safe_return_url(request))
+
+    request.session['auth_modal_state'] = {
+        'mode': 'register',
+        'next': next_url,
+    }
+    return redirect(_safe_return_url(request))
 
 
 def _authenticate_user_form(request, form, require_staff=False):
@@ -120,11 +152,24 @@ def login_view(request):
                 ):
                     return redirect(next_url)
                 return redirect('properties:landing')
-    else:
-        form = SecureLoginForm()
 
-    return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
+        safe_post = {
+            k: v for k, v in request.POST.items()
+            if k not in ('password', 'csrfmiddlewaretoken')
+        }
+        request.session['auth_modal_state'] = {
+            'mode': 'login',
+            'next': next_url,
+            'post': safe_post,
+            'errors': {field: list(errs) for field, errs in form.errors.items()},
+        }
+        return redirect(_safe_return_url(request))
 
+    request.session['auth_modal_state'] = {
+        'mode': 'login',
+        'next': next_url,
+    }
+    return redirect(_safe_return_url(request))
 
 def admin_login_view(request):
     if request.user.is_authenticated:

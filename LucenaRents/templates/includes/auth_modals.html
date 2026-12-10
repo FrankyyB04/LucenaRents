@@ -1,0 +1,202 @@
+{% load static %}
+<!-- Log In Popup Modal -->
+<div
+  class="modal-backdrop auth-modal-backdrop {% if open_auth_modal == 'login' %}open{% endif %}"
+  id="authLoginModal"
+  aria-hidden="{% if open_auth_modal == 'login' %}false{% else %}true{% endif %}"
+  {% if open_auth_modal == 'login' %}data-auto-open="true"{% endif %}
+>
+  <div class="auth-modal-frame" role="dialog" aria-modal="true" aria-labelledby="authLoginModalTitle">
+    <button type="button" class="modal-close-btn auth-modal-close" data-close-auth-modal aria-label="Close login popup">&times;</button>
+
+    <div class="auth-split-card">
+      <div class="auth-visual-pane" style="background-image: url('{% static 'images/hero-bg.jpg' %}');">
+        <div class="auth-visual-top">
+          <div class="auth-coral-pill">LR</div>
+          <p class="eyebrow" style="color:#FBE4E8;">SPACES THAT FEEL LIKE HOME</p>
+        </div>
+        <div class="auth-visual-bottom">
+          <h2 class="auth-visual-quote">Your favorite places, all in one space.</h2>
+          <p class="auth-visual-caption">
+            Pick up where you left off, message verified Lucena landlords, and manage your viewings.
+          </p>
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <div class="coral-dash"></div>
+        <p class="eyebrow eyebrow-crimson">Welcome back</p>
+        <h2 id="authLoginModalTitle" class="auth-form-title">Log in to your account</h2>
+        <p class="auth-form-sub">
+          Enter your details below to continue exploring Lucena City rentals.
+        </p>
+
+        <form method="post" action="{% url 'accounts:login' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" class="js-auth-next-input" value="{{ auth_next_url }}">
+          <input type="hidden" name="return_to" value="{{ request.get_full_path }}">
+
+          <div class="form-group">
+            <label for="modal_login_identifier">Username or Email address</label>
+            <input
+              type="text"
+              name="identifier"
+              id="modal_login_identifier"
+              value="{{ auth_login_form.identifier.value|default:'' }}"
+              placeholder="you@example.com or username"
+              autocomplete="username"
+              required
+            >
+            {% for err in auth_login_form.identifier.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="modal_login_password" style="margin-bottom:0.35rem;">Password</label>
+              <a href="{% url 'properties:contact' %}" style="font-size:0.78rem;font-weight:600;">Need help signing in?</a>
+            </div>
+            <input
+              type="password"
+              name="password"
+              id="modal_login_password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            >
+            {% for err in auth_login_form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.65rem;">
+            Log in
+          </button>
+        </form>
+
+        <p style="text-align:center;font-size:0.85rem;color:var(--text-secondary);margin-top:1.35rem;margin-bottom:0;">
+          New to LucenaRents?
+          <button type="button" class="auth-switch-link" data-switch-auth="register">Create an account</button>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Account Popup Modal -->
+<div
+  class="modal-backdrop auth-modal-backdrop {% if open_auth_modal == 'register' %}open{% endif %}"
+  id="authRegisterModal"
+  aria-hidden="{% if open_auth_modal == 'register' %}false{% else %}true{% endif %}"
+  {% if open_auth_modal == 'register' %}data-auto-open="true"{% endif %}
+>
+  <div class="auth-modal-frame auth-modal-frame-register" role="dialog" aria-modal="true" aria-labelledby="authRegisterModalTitle">
+    <button type="button" class="modal-close-btn auth-modal-close" data-close-auth-modal aria-label="Close registration popup">&times;</button>
+
+    <div class="auth-card auth-modal-register-card">
+      <div style="text-align:center;margin-bottom:1.25rem;">
+        <p class="eyebrow eyebrow-crimson" style="margin-bottom:0.3rem;">JOIN LUCENARENTS</p>
+        <h2 id="authRegisterModalTitle" style="font-size:1.6rem;font-weight:800;margin:0 0 0.3rem;">Create your account</h2>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin:0;">Choose your account type to get started in Lucena City.</p>
+      </div>
+
+      <form method="post" action="{% url 'accounts:register' %}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" class="js-auth-next-input" value="{{ auth_next_url }}">
+        <input type="hidden" name="return_to" value="{{ request.get_full_path }}">
+        {{ auth_register_form.website_hp }}
+
+        {% if auth_register_form.non_field_errors %}
+          <div class="alert alert-error">{{ auth_register_form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label>{{ auth_register_form.role.label }} *</label>
+          <div class="role-selector-grid">
+            {% for radio in auth_register_form.role %}
+              <label class="role-option-card" for="modal_{{ radio.id_for_label }}">
+                <input
+                  type="radio"
+                  name="{{ auth_register_form.role.html_name }}"
+                  value="{{ radio.data.value }}"
+                  id="modal_{{ radio.id_for_label }}"
+                  {% if radio.data.selected %}checked{% endif %}
+                >
+                <span class="role-option-content">
+                  <strong>{% if radio.data.value == 'RENTER' %}Renter{% else %}Landlord{% endif %}</strong>
+                  <small>{% if radio.data.value == 'RENTER' %}Browse homes, save favorites &amp; chat with listers{% else %}Publish properties, manage viewings &amp; leases{% endif %}</small>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if auth_register_form.role.errors %}<div class="field-error">{{ auth_register_form.role.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="modal_reg_first_name">First Name *</label>
+            <input type="text" name="first_name" id="modal_reg_first_name" value="{{ auth_register_form.first_name.value|default:'' }}" placeholder="Juan" autocomplete="given-name" required>
+            {% if auth_register_form.first_name.errors %}<div class="field-error">{{ auth_register_form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="modal_reg_last_name">Last Name *</label>
+            <input type="text" name="last_name" id="modal_reg_last_name" value="{{ auth_register_form.last_name.value|default:'' }}" placeholder="Dela Cruz" autocomplete="family-name" required>
+            {% if auth_register_form.last_name.errors %}<div class="field-error">{{ auth_register_form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="modal_reg_username">Username *</label>
+            <input type="text" name="username" id="modal_reg_username" value="{{ auth_register_form.username.value|default:'' }}" placeholder="juandelacruz" autocomplete="username" required>
+            {% if auth_register_form.username.errors %}<div class="field-error">{{ auth_register_form.username.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="modal_reg_phone">Philippine Mobile No. *</label>
+            <input type="text" name="phone_number" id="modal_reg_phone" value="{{ auth_register_form.phone_number.value|default:'' }}" placeholder="09171234567" autocomplete="tel" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" data-numeric-only="true" required>
+            {% if auth_register_form.phone_number.errors %}<div class="field-error">{{ auth_register_form.phone_number.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="modal_reg_email">Email Address *</label>
+            <input type="email" name="email" id="modal_reg_email" value="{{ auth_register_form.email.value|default:'' }}" placeholder="you@example.com" autocomplete="email" required>
+            {% if auth_register_form.email.errors %}<div class="field-error">{{ auth_register_form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="modal_reg_barangay">Barangay in Lucena *</label>
+            {{ auth_register_form.barangay }}
+            {% if auth_register_form.barangay.errors %}<div class="field-error">{{ auth_register_form.barangay.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="modal_reg_password">Password *</label>
+            <input type="password" name="password" id="modal_reg_password" placeholder="Create a strong password (10+ chars)" autocomplete="new-password" required>
+            <div class="field-help">10+ characters with uppercase, lowercase, number &amp; symbol.</div>
+            {% if auth_register_form.password.errors %}<div class="field-error">{{ auth_register_form.password.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="modal_reg_confirm_password">Confirm Password *</label>
+            <input type="password" name="confirm_password" id="modal_reg_confirm_password" placeholder="Re-enter your password" autocomplete="new-password" required>
+            {% if auth_register_form.confirm_password.errors %}<div class="field-error">{{ auth_register_form.confirm_password.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex;align-items:flex-start;gap:0.55rem;font-weight:500;font-size:0.83rem;color:var(--text-secondary);">
+            <input type="checkbox" name="terms_accepted" {% if auth_register_form.terms_accepted.value %}checked{% endif %} required>
+            <span>I agree to the LucenaRents community safety guidelines and confirm my registration details are accurate.</span>
+          </label>
+          {% if auth_register_form.terms_accepted.errors %}<div class="field-error">{{ auth_register_form.terms_accepted.errors.0 }}</div>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+
+      <div style="text-align:center;margin-top:1.1rem;padding-top:0.9rem;border-top:1px solid var(--border-default);font-size:0.85rem;color:var(--text-secondary);">
+        Already have an account?
+        <button type="button" class="auth-switch-link" data-switch-auth="login">Sign in</button>
+      </div>
+    </div>
+  </div>
+</div>
