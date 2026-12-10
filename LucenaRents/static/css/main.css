@@ -478,21 +478,27 @@ main {
 }
 
 .alert-success {
-  background-color: var(--soft-brand);
-  border-color: rgba(185, 45, 75, 0.25);
-  color: var(--primary-action);
+  background-color: #ECFDF5;
+  border-color: #A7F3D0;
+  color: var(--success);
 }
 
 .alert-error {
-  background-color: #FEF2F2;
-  border-color: #FECACA;
-  color: #991B1B;
+  background-color: #FEE2E2;
+  border-color: #FCA5A5;
+  color: var(--danger);
 }
 
 .alert-warning {
   background-color: #FFFBEB;
   border-color: #FDE68A;
   color: #92400E;
+}
+
+.alert-info {
+  background-color: var(--surface-white);
+  border-color: var(--border-default);
+  color: var(--text-primary);
 }
 
 .alert-close {
@@ -3722,6 +3728,27 @@ a.pill-chip:hover {
   font-size: 0.78rem;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+
+.inquiry-sent-card {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: #ECFDF5;
+  border: 1px solid #A7F3D0;
+}
+
+.inquiry-sent-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--success);
+  margin-bottom: 0.25rem;
+}
+
+.inquiry-sent-text {
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-primary);
 }
 
 .viewing-status-card {

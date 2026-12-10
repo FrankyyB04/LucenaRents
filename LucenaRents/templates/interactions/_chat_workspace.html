@@ -2,7 +2,7 @@
 <div class="messages-workspace">
   <!-- Column 1: Left Conversation List -->
   <aside class="msg-list-pane">
-    {% if user.is_landlord_role %}<a href="{% url 'interactions:landlord_dashboard' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">&lsaquo; Back to Dashboard</a>{% elif user.is_admin_role %}<a href="{% url 'interactions:admin_dashboard' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">&lsaquo; Back to Admin Panel</a>{% else %}<a href="{% url 'properties:timeline' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">&lsaquo; Back to Homes</a>{% endif %}
+    {% if user.is_landlord_role %}<a href="{% url 'interactions:landlord_dashboard' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">Back to Dashboard</a>{% elif user.is_admin_role %}<a href="{% url 'interactions:admin_dashboard' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">&lsaquo; Back to Admin Panel</a>{% else %}<a href="{% url 'properties:timeline' %}" style="font-size:0.78rem;font-weight:700;margin-bottom:0.75rem;">&lsaquo; Back to Homes</a>{% endif %}
     <h2 style="font-size:1.45rem;font-weight:800;margin:0;">Messages</h2>
     <p style="font-size:0.78rem;color:var(--text-secondary);margin:0.15rem 0 0.85rem;">{{ all_conversations|length }} conversation{{ all_conversations|length|pluralize }}</p>
 
@@ -83,14 +83,34 @@
           <button type="button" class="btn btn-outline btn-sm" data-open-modal="videoCallModal">Video call</button>
         {% endif %}
 
-        <form method="post" action="{% url 'interactions:update_deal_stage' conversation.pk %}" style="display:inline-flex;gap:0.35rem;">
-          {% csrf_token %}
-          <select name="deal_stage" class="sidebar-select" style="margin:0;padding:0.42rem 0.65rem;font-size:0.78rem;" onchange="this.form.submit()">
-            {% for code, label in conversation.DealStage.choices %}
-              <option value="{{ code }}" {% if conversation.deal_stage == code %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </form>
+        {% if user == conversation.landlord %}
+          <form method="post" action="{% url 'interactions:update_deal_stage' conversation.pk %}" style="display:inline-flex;gap:0.35rem;">
+            {% csrf_token %}
+            <select
+              name="deal_stage"
+              class="sidebar-select"
+              data-current-stage="{{ conversation.deal_stage }}"
+              style="margin:0;padding:0.42rem 0.65rem;font-size:0.78rem;"
+              onchange="
+                if (this.value === 'DEAL_MADE' && !confirm('Confirm that a deal has been made? This will mark the property as Occupied and record an active lease for the renter.')) {
+                  this.value = this.dataset.currentStage;
+                  return;
+                }
+                if (this.value === 'CLOSED' && !confirm('Close this inquiry thread?')) {
+                  this.value = this.dataset.currentStage;
+                  return;
+                }
+                this.form.submit();
+              "
+            >
+              {% for code, label in conversation.DealStage.choices %}
+                <option value="{{ code }}" {% if conversation.deal_stage == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        {% else %}
+          <span class="viewing-step-pill">{{ conversation.get_deal_stage_display }}</span>
+        {% endif %}
       </div>
     </div>
 

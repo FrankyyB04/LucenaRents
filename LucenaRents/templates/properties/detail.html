@@ -210,21 +210,33 @@
           {% else %}
             <!-- Step 1: Inquiry Chat -->
             <div style="margin-bottom:1rem;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
-                <span class="viewing-step-pill">Step 1 &bull; Chat First</span>
-                {% if user_conversation %}
-                  <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" style="font-size:0.76rem;font-weight:700;">Open Thread &rarr;</a>
-                {% endif %}
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <span class="viewing-step-pill {% if has_started_chat %}viewing-step-unlocked{% endif %}">
+                  {% if has_started_chat %}&#10003; Step 1 &bull; Inquiry Sent{% else %}Step 1 &bull; Chat First{% endif %}
+                </span>
               </div>
-              <form method="post" action="{% url 'interactions:start_conversation' property.pk %}">
-                {% csrf_token %}
-                <div class="form-group" style="margin-bottom:0.55rem;">
-                  <textarea name="initial_message" rows="2" placeholder="Hi {{ property.landlord.first_name|default:property.landlord.username }}, is this unit still available for viewing?"></textarea>
+
+              {% if has_started_chat and user_conversation %}
+                <div class="inquiry-sent-card">
+                  <div class="inquiry-sent-title">
+                    &#10003; Message sent to {{ property.landlord.first_name|default:property.landlord.display_name }}
+                  </div>
+                  <p class="inquiry-sent-text">
+                    Your inquiry is active. Open the chat thread anytime to read replies or send follow-up questions.
+                  </p>
+                  <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" class="btn btn-primary btn-block btn-sm">
+                    View Chat
+                  </a>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block">
-                  {% if has_started_chat %}Send Follow-Up Message{% else %}Message Lister{% endif %}
-                </button>
-              </form>
+              {% else %}
+                <form method="post" action="{% url 'interactions:start_conversation' property.pk %}">
+                  {% csrf_token %}
+                  <div class="form-group" style="margin-bottom:0.55rem;">
+                    <textarea name="initial_message" rows="2" required placeholder="Hi {{ property.landlord.first_name|default:property.landlord.username }}, is this unit still available for viewing?"></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block">Message Landlord</button>
+                </form>
+              {% endif %}
             </div>
 
             <!-- Step 2: Property Viewing (Unlocked after Lister Replies) -->
@@ -292,21 +304,18 @@
                 <div class="viewing-lock-card">
                   <div class="viewing-lock-title">
                     {% if has_started_chat %}
-                      Waiting for lister's reply
+                      Waiting for landlord's reply
                     {% else %}
-                      Message the lister first to unlock
+                      Message the Landlord first to unlock
                     {% endif %}
                   </div>
                   <p class="viewing-lock-text">
                     {% if has_started_chat %}
-                      Once {{ property.landlord.first_name|default:property.landlord.username }} replies to your inquiry in Messages, you can pick a viewing date and time right here.
+                      Once {{ property.landlord.first_name|default:property.landlord.username }} replies to your inquiry in chat, you can pick a viewing date and time right here.
                     {% else %}
                       Ask about unit availability, house rules, or move-in dates above. Viewing schedules unlock as soon as the lister replies.
                     {% endif %}
                   </p>
-                  {% if has_started_chat and user_conversation %}
-                    <a href="{% url 'interactions:conversation_detail' user_conversation.pk %}" class="btn btn-outline btn-block btn-sm" style="margin-top:0.65rem;">Go to Conversation</a>
-                  {% endif %}
                 </div>
               {% endif %}
             </div>

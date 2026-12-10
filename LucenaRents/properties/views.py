@@ -523,7 +523,10 @@ def toggle_save_view(request, pk):
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'saved': saved, 'property_id': prop.pk})
 
-    messages.success(request, "Saved to your favorites!" if saved else "Removed from saved properties.")
+    if saved:
+        messages.success(request, "Saved to your favorites!")
+    else:
+        messages.info(request, "Removed from saved properties.")
     return redirect(request.META.get('HTTP_REFERER', prop.get_absolute_url()))
 
 

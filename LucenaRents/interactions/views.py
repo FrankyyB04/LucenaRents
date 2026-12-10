@@ -329,22 +329,33 @@ def start_conversation_view(request, property_id):
         messages.error(request, "Messaging is unavailable because one of you has blocked the other.")
         return redirect('properties:detail', pk=prop.pk)
 
-    conv, created = Conversation.objects.get_or_create(
+    if request.method == 'POST':
+        initial_text = request.POST.get('initial_message', '').strip()
+        if not initial_text:
+            messages.warning(request, "Please enter a short message before sending your inquiry.")
+            return redirect('properties:detail', pk=prop.pk)
+
+        conv, _ = Conversation.objects.get_or_create(
+            property=prop,
+            renter=request.user,
+            defaults={'landlord': prop.landlord}
+        )
+        Message.objects.create(conversation=conv, sender=request.user, body=initial_text[:1500])
+        conv.save(update_fields=['updated_at'])
+        Notification.objects.create(
+            recipient=prop.landlord,
+            title=f"New Rental Inquiry from {request.user.display_name}",
+            message=f"Regarding: {prop.title}",
+            link=f"/dashboard/messages/{conv.pk}/"
+        )
+        messages.success(request, f"Message sent to {prop.landlord.first_name or prop.landlord.display_name}!")
+        return redirect('properties:detail', pk=prop.pk)
+
+    conv, _ = Conversation.objects.get_or_create(
         property=prop,
         renter=request.user,
         defaults={'landlord': prop.landlord}
     )
-    if request.method == 'POST':
-        initial_text = request.POST.get('initial_message', '').strip()
-        if initial_text:
-            Message.objects.create(conversation=conv, sender=request.user, body=initial_text[:1500])
-            conv.save(update_fields=['updated_at'])
-            Notification.objects.create(
-                recipient=prop.landlord,
-                title=f"New Rental Inquiry from {request.user.display_name}",
-                message=f"Regarding: {prop.title}",
-                link=f"/dashboard/messages/{conv.pk}/"
-            )
     return redirect('interactions:conversation_detail', conv_id=conv.pk)
 
 
@@ -450,9 +461,9 @@ def conversation_detail_view(request, conv_id):
 @require_POST
 def update_deal_stage_view(request, conv_id):
     conv = get_object_or_404(Conversation, pk=conv_id)
-    if request.user not in (conv.renter, conv.landlord):
-        messages.error(request, "Unauthorized.")
-        return redirect('interactions:inbox')
+    if request.user != conv.landlord:
+        messages.error(request, "Only the property lister can update the deal status.")
+        return redirect('interactions:conversation_detail', conv_id=conv.pk)
     new_stage = request.POST.get('deal_stage')
     if new_stage in dict(Conversation.DealStage.choices):
         conv.deal_stage = new_stage
@@ -477,6 +488,23 @@ def update_deal_stage_view(request, conv_id):
                 message=f"'{conv.property.title}' is now listed under your Current Rentals in Renter Hub.",
                 link="/dashboard/renter/"
             )
+        else:
+            deleted_count, _ = RentalRecord.objects.filter(
+                property=conv.property,
+                renter=conv.renter,
+                landlord=conv.landlord,
+                status=RentalRecord.Status.CURRENT,
+                notes='Confirmed via LucenaRents chat deal pipeline',
+            ).delete()
+            if deleted_count:
+                Notification.objects.filter(
+                    recipient=conv.renter,
+                    title="Rental Deal Confirmed!",
+                    message=f"'{conv.property.title}' is now listed under your Current Rentals in Renter Hub.",
+                ).delete()
+                if not RentalRecord.objects.filter(property=conv.property, status=RentalRecord.Status.CURRENT).exists():
+                    conv.property.availability_status = Property.AvailabilityStatus.AVAILABLE
+                    conv.property.save(update_fields=['availability_status', 'updated_at'])
         messages.success(request, f"Deal status updated to '{conv.get_deal_stage_display()}'.")
     return redirect('interactions:conversation_detail', conv_id=conv.pk)
 
