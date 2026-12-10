@@ -9,7 +9,7 @@
 {% block content %}
 <div class="page-container">
   <div style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
-    <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">&larr; Back to Browse Homes</a>
+    <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">Back to Browse Homes</a>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
       {% if user.is_authenticated and user.is_renter_role %}
         <form method="post" action="{% url 'properties:toggle_save' property.pk %}" style="margin:0;">
@@ -371,7 +371,31 @@
         maxZoom: 19,
         referrerPolicy: 'strict-origin-when-cross-origin',
       }).addTo(map);
-      L.marker([lat, lng]).addTo(map).bindPopup('<strong>Brgy. ' + brgy + '</strong><br>Lucena City, Quezon').openPopup();
+      const brandPinIcon = L.divIcon({
+        className: 'lr-brand-pin-icon',
+        iconSize: [38, 46],
+        iconAnchor: [19, 44],
+        popupAnchor: [0, -42],
+        html: `
+          <div class="lr-brand-pin" aria-hidden="true">
+            <svg viewBox="0 0 38 46" width="38" height="46" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="lrDetailPinGrad" x1="6" y1="2" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FF5775"/>
+                  <stop offset="100%" stop-color="#B92D4B"/>
+                </linearGradient>
+              </defs>
+              <path d="M19 2C10.163 2 3 9.163 3 18c0 10.625 13.72 23.62 15.17 24.96a1.25 1.25 0 0 0 1.66 0C21.28 41.62 35 28.625 35 18c0-8.837-7.163-16-16-16z" fill="url(#lrDetailPinGrad)" stroke="#FFFFFF" stroke-width="2.5"/>
+              <circle cx="19" cy="18" r="5.5" fill="#FFFFFF"/>
+            </svg>
+          </div>
+        `
+      });
+
+      L.marker([lat, lng], { icon: brandPinIcon })
+        .addTo(map)
+        .bindPopup('<strong>Brgy. ' + brgy + '</strong><br>Lucena City, Quezon')
+        .openPopup();
     });
   </script>
 {% endblock %}

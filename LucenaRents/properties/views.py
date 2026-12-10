@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import active_user_required, renter_required, verified_landlord_required
 from accounts.models import LUCENA_BARANGAYS
 from interactions.forms import ContactMessageForm, ReviewForm, ViewingRequestForm
-from interactions.models import Review, ViewingRequest, Conversation
+from interactions.models import Conversation, Notification, Review, ViewingRequest
 from .forms import PropertyForm
 from .models import HiddenListing, Property, PropertyImage, RecentlyViewed, SavedProperty
 
@@ -448,7 +448,12 @@ def property_delete_view(request, pk):
     if prop.landlord != request.user and not request.user.is_admin_role:
         messages.error(request, "Unauthorized action.")
         return redirect('properties:detail', pk=prop.pk)
+
     title = prop.title
+    conv_links = [f"/dashboard/messages/{cid}/" for cid in prop.conversations.values_list('id', flat=True)]
+    stale_links = conv_links + [prop.get_absolute_url()]
+    Notification.objects.filter(link__in=stale_links).delete()
+
     prop.delete()
     messages.info(request, f"Listing '{title}' has been permanently deleted.")
     return redirect('interactions:landlord_dashboard')

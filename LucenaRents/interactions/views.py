@@ -363,10 +363,17 @@ def inbox_view(request):
 
 @active_user_required
 def conversation_detail_view(request, conv_id):
-    conv = get_object_or_404(
-        Conversation.objects.select_related('property', 'renter', 'landlord').prefetch_related('property__images'),
-        pk=conv_id
+    conv = (
+        Conversation.objects.select_related('property', 'renter', 'landlord')
+        .prefetch_related('property__images')
+        .filter(pk=conv_id)
+        .first()
     )
+    if conv is None:
+        Notification.objects.filter(recipient=request.user, link=f"/dashboard/messages/{conv_id}/").delete()
+        messages.info(request, "This conversation is no longer available because the property listing was removed.")
+        return redirect('interactions:inbox')
+
     if request.user not in (conv.renter, conv.landlord) and not request.user.is_admin_role:
         messages.error(request, "You do not have access to this conversation.")
         return redirect('interactions:inbox')
@@ -685,6 +692,17 @@ def report_property_view(request, property_id):
 
 @active_user_required
 def notifications_view(request):
+    user_notifs = Notification.objects.filter(recipient=request.user)
+    stale_ids = []
+    for n in user_notifs:
+        if n.link.startswith('/dashboard/messages/'):
+            parts = [p for p in n.link.split('/') if p]
+            if len(parts) == 3 and parts[2].isdigit():
+                if not Conversation.objects.filter(pk=int(parts[2])).exists():
+                    stale_ids.append(n.pk)
+    if stale_ids:
+        Notification.objects.filter(pk__in=stale_ids).delete()
+
     notifs = Notification.objects.filter(recipient=request.user)
     notifs.filter(is_read=False).update(is_read=True)
     return render(request, 'interactions/notifications.html', {'notifications': notifs})

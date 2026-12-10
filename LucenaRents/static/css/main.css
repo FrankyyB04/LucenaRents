@@ -1803,7 +1803,9 @@ main {
   position: fixed;
   inset: 0;
   background-color: var(--backdrop-modal);
-  z-index: 500;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 1200;
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
@@ -1820,6 +1822,8 @@ main {
   box-shadow: var(--shadow-dialog);
   max-width: 440px;
   width: 100%;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
   padding: 2rem;
   text-align: center;
   position: relative;
@@ -2277,6 +2281,9 @@ main {
 }
 
 .detail-map-card {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -2306,6 +2313,24 @@ main {
   background-color: var(--surface-white);
   border-top: 1px solid var(--border-default);
   font-size: 0.82rem;
+}
+
+.lr-brand-pin-icon {
+  background: transparent;
+  border: 0;
+}
+
+.lr-brand-pin {
+  width: 38px;
+  height: 46px;
+  display: block;
+  filter: drop-shadow(0 5px 10px rgba(185, 45, 75, 0.38));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 50% 95%;
+}
+
+.lr-brand-pin:hover {
+  transform: translateY(-2px) scale(1.06);
 }
 
 .form-group.has-field-error input,
@@ -2768,13 +2793,12 @@ a.pill-chip:hover {
   color: var(--primary-action);
 }
 
-/* Top Navigation Bar (v0.4.4) */
 .top-navbar {
   background-color: var(--inverse-bg);
   color: var(--surface-white);
   position: sticky;
   top: 0;
-  z-index: 120;
+  z-index: 1050;
   border-bottom: 1px solid rgba(214, 211, 209, 0.14);
 }
 
@@ -3739,7 +3763,7 @@ body.auth-modal-open {
 .auth-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 1200;
   display: none;
   align-items: center;
   justify-content: center;
