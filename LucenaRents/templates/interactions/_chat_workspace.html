@@ -96,7 +96,7 @@
                   this.value = this.dataset.currentStage;
                   return;
                 }
-                if (this.value === 'CLOSED' && !confirm('Close this inquiry thread?')) {
+                if (this.value === 'CLOSED' && !confirm('Close this deal and mark any active lease as completed? The property will reopen as Available.')) {
                   this.value = this.dataset.currentStage;
                   return;
                 }
@@ -139,17 +139,6 @@
       {% empty %}
         <p style="text-align:center;color:var(--text-secondary);font-size:0.86rem;margin:auto;">Send a message below to start your conversation.</p>
       {% endfor %}
-
-      {% if upcoming_viewing %}
-        <div class="chat-viewing-banner">
-          <strong>Viewing {{ upcoming_viewing.get_status_display }}</strong> &bull; {{ upcoming_viewing.preferred_date|date:"M d, Y" }} at {{ upcoming_viewing.preferred_time }}
-        </div>
-      {% elif user == conversation.renter and conversation.deal_stage != 'INQUIRY' and conversation.deal_stage != 'CLOSED' %}
-        <div class="chat-viewing-banner">
-          <span>Lister replied! Ready to visit?</span>
-          <a href="{{ conversation.property.get_absolute_url }}#viewing-section" style="font-weight:700;margin-left:0.35rem;">Request a Viewing &rarr;</a>
-        </div>
-      {% endif %}
     </div>
 
     <!-- Message Composer -->
@@ -166,6 +155,56 @@
           {% endif %}
         </div>
       {% else %}
+        {% if upcoming_viewing %}
+          <div class="chat-action-bar">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <strong style="font-size:0.82rem;color:var(--text-primary);">
+                  Home Viewing: {{ upcoming_viewing.preferred_date|date:"M d, Y" }} &bull; {{ upcoming_viewing.preferred_time }}
+                </strong>
+                <span class="status-pill {% if upcoming_viewing.status == 'APPROVED' %}status-available{% else %}status-pending{% endif %}">
+                  {{ upcoming_viewing.get_status_display }}
+                </span>
+              </div>
+              {% if upcoming_viewing.notes %}
+                <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.15rem;">Note: {{ upcoming_viewing.notes }}</div>
+              {% endif %}
+            </div>
+
+            {% if user == conversation.landlord and upcoming_viewing.status == 'PENDING' %}
+              <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+                <form method="post" action="{% url 'interactions:manage_viewing' upcoming_viewing.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="APPROVED">
+                  <input type="hidden" name="next" value="{% url 'interactions:conversation_detail' conversation.pk %}">
+                  <button type="submit" class="btn btn-primary btn-sm">&#10003; Accept Viewing</button>
+                </form>
+                <form method="post" action="{% url 'interactions:manage_viewing' upcoming_viewing.pk %}" style="margin:0;" onsubmit="return confirm('Decline this property viewing request?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="DECLINED">
+                  <input type="hidden" name="next" value="{% url 'interactions:conversation_detail' conversation.pk %}">
+                  <button type="submit" class="btn btn-danger-outline btn-sm">Decline</button>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        {% elif can_request_viewing and not active_rental %}
+          <div class="chat-action-bar">
+            <span style="font-size:0.8rem;color:var(--text-secondary);">
+              Ready to see <strong>{{ conversation.property.title }}</strong> in person?
+            </span>
+            <button type="button" class="btn btn-soft btn-sm" data-open-modal="requestViewingModal">
+              &#128197; Request Home Viewing
+            </button>
+          </div>
+        {% elif user == conversation.renter and conversation.deal_stage == 'INQUIRY' %}
+          <div class="chat-action-bar">
+            <span style="font-size:0.78rem;color:var(--text-secondary);">
+              &#128274; Home viewing requests unlock once {{ conversation.landlord.first_name|default:conversation.landlord.username }} replies.
+            </span>
+          </div>
+        {% endif %}
+
         <form method="post" id="chatComposerForm">
           {% csrf_token %}
           <div class="composer-box">
@@ -287,3 +326,46 @@
     <button type="button" class="btn btn-primary btn-block" data-close-modal>End call</button>
   </div>
 </div>
+
+<!-- Request Home Viewing Modal Inside Chat -->
+{% if can_request_viewing and not upcoming_viewing and not active_rental %}
+  <div class="modal-backdrop" id="requestViewingModal">
+    <div class="modal-dialog" style="text-align:left;max-width:460px;">
+      <button type="button" class="modal-close-btn" data-close-modal>&times;</button>
+      <p class="eyebrow eyebrow-crimson" style="margin-bottom:0.25rem;">PROPERTY VISIT</p>
+      <h3 style="margin:0 0 0.35rem;">Schedule a Home Viewing</h3>
+      <p style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 0.9rem;">
+        Choose your preferred date and time to visit <strong>{{ conversation.property.title }}</strong>.
+      </p>
+
+      {% if approved_slots %}
+        <div class="viewing-taken-list">
+          <strong>Unavailable slots:</strong>
+          {% for slot in approved_slots %}
+            <span>{{ slot.preferred_date|date:"M d" }} ({{ slot.preferred_time }})</span>{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'interactions:request_viewing' conversation.property.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'interactions:conversation_detail' conversation.pk %}">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Preferred Date</label>
+            {{ viewing_form.preferred_date }}
+          </div>
+          <div class="form-group">
+            <label>Time</label>
+            {{ viewing_form.preferred_time }}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          {{ viewing_form.notes }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Send Viewing Request</button>
+      </form>
+    </div>
+  </div>
+{% endif %}

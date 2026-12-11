@@ -5,10 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}LucenaRents — Find a Place That Feels Like Home{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'images/lucenarents-icon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'images/lucenarents-icon.png' %}">
   <link rel="stylesheet" href="{% static 'css/main.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
   {% include 'includes/navbar.html' %}
 
   {% if messages %}

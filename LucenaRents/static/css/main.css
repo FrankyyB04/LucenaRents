@@ -1223,7 +1223,7 @@ main {
   background-size: cover;
   background-position: center;
   color: var(--surface-white);
-  padding: 2.25rem;
+  padding: 1.8rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1241,6 +1241,13 @@ main {
 .auth-visual-bottom {
   position: relative;
   z-index: 2;
+}
+
+.auth-visual-top img {
+  display: block;
+  margin-top: -0.9rem;
+  margin-left: -0.9rem;
+  margin-bottom: 0.65rem;
 }
 
 .auth-coral-pill {
@@ -1693,13 +1700,26 @@ main {
   background-color: var(--surface-white);
 }
 
+.chat-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 0.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(185, 45, 75, 0.22);
+  background-color: var(--soft-brand);
+}
+
 .composer-box {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.65rem;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  padding: 0.55rem 0.65rem;
+  padding: 0.55rem 0.7rem;
   background-color: var(--surface-white);
 }
 
@@ -1709,9 +1729,16 @@ main {
   resize: none;
   font-family: inherit;
   font-size: 0.9rem;
+  line-height: 1.4;
+  min-height: 40px;
   color: var(--text-primary);
-  padding: 0.35rem;
+  padding: 0.35rem 0.25rem;
+  margin: 0;
   background: transparent;
+}
+
+.composer-box .btn {
+  flex-shrink: 0;
 }
 
 .composer-box textarea:focus {
@@ -2361,10 +2388,34 @@ main {
   border-radius: inherit;
 }
 
-.save-heart-btn,
-.hide-card-btn,
-.slider-nav {
-  z-index: 4;
+.save-heart-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.18s ease, fill 0.18s ease;
+}
+
+.save-heart-btn:hover {
+  border-color: var(--primary-action);
+  color: var(--primary-action);
+}
+
+.save-heart-btn:hover svg {
+  transform: scale(1.08);
+}
+
+.save-heart-btn.saved {
+  background-color: var(--soft-brand);
+  border-color: rgba(185, 45, 75, 0.3);
+  color: var(--primary-action);
+}
+
+.save-heart-btn.saved svg {
+  fill: currentColor;
 }
 
 .card-landlord-link {
@@ -2835,13 +2886,12 @@ a.pill-chip:hover {
   color: var(--surface-white);
 }
 
-.brand-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background-color: var(--brand-coral);
-  box-shadow: 0 0 0 4px rgba(255, 87, 117, 0.22);
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
   flex-shrink: 0;
+  display: block;
 }
 
 .brand-accent {
@@ -2852,6 +2902,7 @@ a.pill-chip:hover {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+  position: relative;
 }
 
 .top-navbar .nav-links a {
@@ -2865,6 +2916,7 @@ a.pill-chip:hover {
   text-transform: uppercase;
   padding: 0.4rem 0;
   position: relative;
+  transition: color 0.22s ease;
 }
 
 .top-navbar .nav-links a:hover,
@@ -2878,9 +2930,44 @@ a.pill-chip:hover {
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 2px;
+  height: 2.5px;
   border-radius: 99px;
   background-color: var(--brand-coral);
+}
+
+.top-navbar .nav-links.has-slider a.active::after {
+  display: none;
+}
+
+.nav-sliding-indicator {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 2.5px;
+  width: 0;
+  border-radius: 99px;
+  background-color: var(--brand-coral);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease;
+}
+
+.nav-sliding-indicator.no-transition {
+  transition: none !important;
+}
+
+@media (max-width: 900px) {
+  .nav-sliding-indicator {
+    display: none;
+  }
+
+  .top-navbar .nav-links.has-slider a.active::after {
+    display: block;
+  }
 }
 
 .nav-badge {
@@ -3876,4 +3963,50 @@ body.auth-modal-open {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* =========================================================
+   Notifications Highlight States
+   ========================================================= */
+
+.notif-card {
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  margin-bottom: 0.65rem;
+  background-color: var(--surface-white);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.notif-card.unread {
+  background: linear-gradient(90deg, rgba(251, 228, 232, 0.62) 0%, #FFFFFF 100%);
+  border-color: rgba(185, 45, 75, 0.34);
+  border-left: 4px solid var(--primary-action);
+  box-shadow: 0 4px 14px rgba(185, 45, 75, 0.08);
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-coral);
+  flex-shrink: 0;
+}
+
+.notif-new-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--soft-brand);
+  color: var(--primary-action);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }

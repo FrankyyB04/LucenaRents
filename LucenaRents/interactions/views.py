@@ -128,6 +128,12 @@ def end_rental_record_view(request, rental_id):
         record.save(update_fields=['status', 'end_date', 'move_out_requested'])
         record.property.availability_status = Property.AvailabilityStatus.AVAILABLE
         record.property.save(update_fields=['availability_status', 'updated_at'])
+        Conversation.objects.filter(
+            property=record.property,
+            renter=record.renter,
+            landlord=record.landlord,
+            deal_stage=Conversation.DealStage.DEAL_MADE,
+        ).update(deal_stage=Conversation.DealStage.CLOSED, updated_at=timezone.now())
         Notification.objects.create(
             recipient=record.renter,
             title="Lease Completed & Added to Rental History",
@@ -460,8 +466,31 @@ def conversation_detail_view(request, conv_id):
     upcoming_viewing = ViewingRequest.objects.filter(
         property=conv.property,
         renter=conv.renter,
-        status__in=['PENDING', 'APPROVED']
-    ).first()
+        status__in=[ViewingRequest.Status.PENDING, ViewingRequest.Status.APPROVED],
+    ).order_by('-created_at').first()
+
+    can_request_viewing = (
+        request.user == conv.renter
+        and not is_blocked_either
+        and conv.deal_stage not in (Conversation.DealStage.DEAL_MADE, Conversation.DealStage.CLOSED)
+        and conv.property.availability_status != Property.AvailabilityStatus.OCCUPIED
+        and conv.messages.filter(sender=conv.landlord).exists()
+    )
+    active_rental = RentalRecord.objects.filter(
+        property=conv.property,
+        renter=conv.renter,
+        status=RentalRecord.Status.CURRENT,
+    ).exists()
+    approved_slots = list(
+        ViewingRequest.objects.filter(
+            property=conv.property,
+            status=ViewingRequest.Status.APPROVED,
+            preferred_date__gte=timezone.localdate(),
+        )
+        .order_by('preferred_date', 'preferred_time')
+        .values('preferred_date', 'preferred_time')
+    )
+    viewing_form = ViewingRequestForm()
 
     existing_user_review = UserReview.objects.filter(
         reviewed_user=other_user,
@@ -477,6 +506,10 @@ def conversation_detail_view(request, conv_id):
         'conversation': conv,
         'all_conversations': all_conversations,
         'upcoming_viewing': upcoming_viewing,
+        'viewing_form': viewing_form,
+        'can_request_viewing': can_request_viewing,
+        'active_rental': active_rental,
+        'approved_slots': approved_slots,
         'chat_messages': conv.messages.select_related('sender').all(),
         'form': form,
         'is_blocked_by_me': is_blocked_by_me,
@@ -518,6 +551,28 @@ def update_deal_stage_view(request, conv_id):
                 message=f"'{conv.property.title}' is now listed under your Current Rentals in Renter Hub.",
                 link="/dashboard/renter/"
             )
+        elif new_stage == Conversation.DealStage.CLOSED:
+            active_records = RentalRecord.objects.filter(
+                property=conv.property,
+                renter=conv.renter,
+                landlord=conv.landlord,
+                status=RentalRecord.Status.CURRENT,
+            )
+            if active_records.exists():
+                active_records.update(
+                    status=RentalRecord.Status.COMPLETED,
+                    end_date=timezone.localdate(),
+                    move_out_requested=False,
+                )
+                if not RentalRecord.objects.filter(property=conv.property, status=RentalRecord.Status.CURRENT).exists():
+                    conv.property.availability_status = Property.AvailabilityStatus.AVAILABLE
+                    conv.property.save(update_fields=['availability_status', 'updated_at'])
+                Notification.objects.create(
+                    recipient=conv.renter,
+                    title="Lease Completed & Added to Rental History",
+                    message=f"Your tenancy at '{conv.property.title}' has been marked completed.",
+                    link="/dashboard/renter/"
+                )
         else:
             deleted_count, _ = RentalRecord.objects.filter(
                 property=conv.property,
@@ -543,23 +598,25 @@ def update_deal_stage_view(request, conv_id):
 @require_POST
 def request_viewing_view(request, property_id):
     prop = get_object_or_404(Property, pk=property_id, is_published=True)
+    next_url = request.POST.get('next', '').strip()
+    if not (next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()})):
+        next_url = None
+
     if prop.landlord == request.user:
         messages.error(request, "You cannot book a viewing on your own property.")
-        return redirect('properties:detail', pk=prop.pk)
+        return redirect(next_url or 'properties:detail', pk=prop.pk) if not next_url else redirect(next_url)
     if request.user.is_blocked_with(prop.landlord):
         messages.error(request, "Cannot request a viewing while a block is active.")
-        return redirect('properties:detail', pk=prop.pk)
+        return redirect(next_url) if next_url else redirect('properties:detail', pk=prop.pk)
 
-    # Require an active conversation where the landlord has replied at least once
     conv = Conversation.objects.filter(property=prop, renter=request.user).first()
     if not conv or not conv.messages.filter(sender=prop.landlord).exists():
         messages.warning(
             request,
             "Please message the lister and wait for their reply before requesting a property viewing."
         )
-        return redirect('properties:detail', pk=prop.pk)
+        return redirect(next_url) if next_url else redirect('properties:detail', pk=prop.pk)
 
-    # Prevent multiple simultaneous active requests from the same renter
     already_active = ViewingRequest.objects.filter(
         property=prop,
         renter=request.user,
@@ -567,13 +624,12 @@ def request_viewing_view(request, property_id):
     ).exists()
     if already_active:
         messages.info(request, "You already have an active viewing request for this property.")
-        return redirect('properties:detail', pk=prop.pk)
+        return redirect(next_url) if next_url else redirect('properties:detail', pk=prop.pk)
 
     form = ViewingRequestForm(request.POST)
     if form.is_valid():
         vr = form.save(commit=False)
 
-        # Prevent booking a date/time slot already approved for another renter
         slot_taken = ViewingRequest.objects.filter(
             property=prop,
             preferred_date=vr.preferred_date,
@@ -585,7 +641,7 @@ def request_viewing_view(request, property_id):
                 request,
                 f"{vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time} is already booked. Please choose another schedule."
             )
-            return redirect('properties:detail', pk=prop.pk)
+            return redirect(next_url) if next_url else redirect('properties:detail', pk=prop.pk)
 
         vr.property = prop
         vr.renter = request.user
@@ -600,21 +656,26 @@ def request_viewing_view(request, property_id):
         )
         Notification.objects.create(
             recipient=prop.landlord,
+            viewing_request=vr,
             title="New Viewing Schedule Request",
-            message=f"{request.user.display_name} requested to view '{prop.title}' on {vr.preferred_date}.",
-            link="/dashboard/landlord/?tab=viewings"
+            message=f"{request.user.display_name} requested to view '{prop.title}' on {vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time}.",
+            link=f"/dashboard/messages/{conv.pk}/"
         )
         messages.success(request, "Viewing request sent! Waiting for the lister's confirmation.")
     else:
         for err in form.errors.values():
             messages.error(request, err[0])
-    return redirect('properties:detail', pk=prop.pk)
+    return redirect(next_url) if next_url else redirect('properties:detail', pk=prop.pk)
 
 
 @verified_landlord_required
 @require_POST
 def manage_viewing_view(request, viewing_id):
     vr = get_object_or_404(ViewingRequest, pk=viewing_id, property__landlord=request.user)
+    next_url = request.POST.get('next', '').strip()
+    if not (next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()})):
+        next_url = '/dashboard/landlord/?tab=viewings'
+
     decision = request.POST.get('status')
     if decision in ('APPROVED', 'DECLINED', 'COMPLETED'):
         if decision == 'APPROVED':
@@ -629,11 +690,12 @@ def manage_viewing_view(request, viewing_id):
                     request,
                     f"Another viewing is already approved on {vr.preferred_date.strftime('%b %d, %Y')} at {vr.preferred_time}."
                 )
-                return redirect('/dashboard/landlord/?tab=viewings')
+                return redirect(next_url)
 
         vr.status = decision
         vr.landlord_note = request.POST.get('landlord_note', '')[:250]
         vr.save(update_fields=['status', 'landlord_note'])
+        Notification.objects.filter(recipient=request.user, viewing_request=vr, is_read=False).update(is_read=True)
 
         conv = Conversation.objects.filter(property=vr.property, renter=vr.renter).first()
         if conv:
@@ -649,11 +711,11 @@ def manage_viewing_view(request, viewing_id):
         Notification.objects.create(
             recipient=vr.renter,
             title=f"Viewing Request {vr.get_status_display()}",
-            message=f"Your viewing for '{vr.property.title}' on {vr.preferred_date} was marked {vr.get_status_display()}.",
-            link="/dashboard/renter/"
+            message=f"Your viewing for '{vr.property.title}' on {vr.preferred_date.strftime('%b %d, %Y')} was marked {vr.get_status_display()}.",
+            link=f"/dashboard/messages/{conv.pk}/" if conv else "/dashboard/renter/"
         )
         messages.success(request, f"Viewing marked as {vr.get_status_display()}.")
-    return redirect('/dashboard/landlord/?tab=viewings')
+    return redirect(next_url)
 
 
 @active_user_required
@@ -761,6 +823,26 @@ def notifications_view(request):
     if stale_ids:
         Notification.objects.filter(pk__in=stale_ids).delete()
 
-    notifs = Notification.objects.filter(recipient=request.user)
-    notifs.filter(is_read=False).update(is_read=True)
+    notifs = Notification.objects.filter(recipient=request.user).select_related(
+        'viewing_request', 'viewing_request__property', 'viewing_request__renter'
+    )
     return render(request, 'interactions/notifications.html', {'notifications': notifs})
+
+
+@active_user_required
+def open_notification_view(request, notif_id):
+    notif = get_object_or_404(Notification, pk=notif_id, recipient=request.user)
+    if not notif.is_read:
+        notif.is_read = True
+        notif.save(update_fields=['is_read'])
+    target = (notif.link or '').strip()
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        return redirect(target)
+    return redirect('interactions:notifications')
+
+
+@active_user_required
+@require_POST
+def mark_all_notifications_read_view(request):
+    Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+    return redirect('interactions:notifications')

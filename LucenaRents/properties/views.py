@@ -77,7 +77,7 @@ def _resolve_lucena_location(prop):
 def landing_view(request):
     qs = Property.objects.filter(
         is_published=True, is_archived=False, landlord__is_account_suspended=False
-    )
+    ).exclude(availability_status=Property.AvailabilityStatus.OCCUPIED)
     saved_ids = set()
     if request.user.is_authenticated:
         blocked_ids = request.user.blocked_user_ids()
@@ -187,11 +187,11 @@ def timeline_view(request):
         if show_hidden:
             qs = qs.filter(Q(id__in=hidden_ids) | Q(landlord=request.user, is_archived=True))
         else:
-            qs = qs.filter(is_archived=False)
+            qs = qs.filter(is_archived=False).exclude(availability_status=Property.AvailabilityStatus.OCCUPIED)
             if hidden_ids:
                 qs = qs.exclude(id__in=hidden_ids)
     else:
-        qs = qs.filter(is_archived=False)
+        qs = qs.filter(is_archived=False).exclude(availability_status=Property.AvailabilityStatus.OCCUPIED)
 
     q = request.GET.get('q', '').strip()
     barangay = request.GET.get('barangay', '').strip()
@@ -300,6 +300,12 @@ def property_detail_view(request, pk):
             if user_conversation:
                 has_started_chat = True
                 can_request_viewing = user_conversation.messages.filter(sender=prop.landlord).exists()
+            
+            active_rental = RentalRecord.objects.filter(
+                property=prop,
+                renter=request.user,
+                status=RentalRecord.Status.CURRENT,
+            ).first()
                 
             active_viewing = (
                 ViewingRequest.objects.filter(

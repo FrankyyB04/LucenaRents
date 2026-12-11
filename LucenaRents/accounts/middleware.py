@@ -32,6 +32,12 @@ class SecurityHeadersAndRateLimitMiddleware:
             cache.set(cache_key, attempts + 1, timeout=300)
 
         response = self.get_response(request)
+        content_type = response.get('Content-Type', '')
+        if 'text/html' in content_type:
+            response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0, private'
+            response['Pragma'] = 'no-cache'
+            response['Expires'] = '0'
+        
         response.setdefault(
             'Content-Security-Policy',
             "default-src 'self'; "

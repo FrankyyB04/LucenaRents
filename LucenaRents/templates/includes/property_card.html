@@ -15,12 +15,18 @@
 
       <form method="post" action="{% url 'properties:toggle_save' prop.pk %}" class="js-save-form">
         {% csrf_token %}
-        <button type="submit" class="save-heart-btn {% if prop.pk in saved_ids %}saved{% endif %}" title="Save property">
-          {% if prop.pk in saved_ids %}&#9829;{% else %}&#9825;{% endif %}
+        <button type="submit" class="save-heart-btn {% if prop.pk in saved_ids %}saved{% endif %}" title="Save property" aria-label="Save property">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
         </button>
       </form>
     {% else %}
-      <a href="{% url 'accounts:login' %}?next={{ prop.get_absolute_url }}" class="save-heart-btn" title="Log in to save">&#9825;</a>
+      <a href="{% url 'accounts:login' %}?next={{ prop.get_absolute_url }}" class="save-heart-btn" title="Log in to save" aria-label="Log in to save">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+      </a>
     {% endif %}
 
     <div class="card-slides">

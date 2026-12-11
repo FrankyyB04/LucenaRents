@@ -125,6 +125,9 @@ class RentalRecord(models.Model):
 
 class Notification(models.Model):
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
+    viewing_request = models.ForeignKey(
+        ViewingRequest, on_delete=models.CASCADE, null=True, blank=True, related_name='notifications'
+    )
     title = models.CharField(max_length=120)
     message = models.CharField(max_length=280)
     link = models.CharField(max_length=200, blank=True)

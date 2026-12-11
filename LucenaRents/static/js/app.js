@@ -1,11 +1,117 @@
+window.addEventListener('pageshow', (event) => {
+  const navEntries = performance.getEntriesByType('navigation');
+  const isBackForward =
+    event.persisted ||
+    (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+
+  if (isBackForward && document.body.dataset.authenticated === 'true') {
+    window.location.reload();
+  }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. Mobile Navigation Toggle
+  // 1. Mobile Navigation Toggle & Sliding Active Underline
   const navToggle = document.getElementById('navToggle');
   const navLinks = document.getElementById('navLinks');
   if (navToggle && navLinks) {
     navToggle.addEventListener('click', () => {
       navLinks.classList.toggle('mobile-open');
     });
+  }
+
+  const primaryNav = document.querySelector('.top-navbar .nav-links');
+  if (primaryNav) {
+    const items = Array.from(primaryNav.querySelectorAll('a'));
+    const activeItem = primaryNav.querySelector('a.active');
+
+    if (items.length) {
+      const indicator = document.createElement('span');
+      indicator.className = 'nav-sliding-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      primaryNav.appendChild(indicator);
+      primaryNav.classList.add('has-slider');
+
+      const getMetrics = (el) => {
+        const navRect = primaryNav.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        return {
+          left: Math.round((elRect.left - navRect.left) * 100) / 100,
+          width: Math.round(elRect.width * 100) / 100,
+        };
+      };
+
+      const moveIndicator = (metrics, instant = false) => {
+        if (!metrics || metrics.width <= 0) {
+          indicator.style.opacity = '0';
+          return;
+        }
+        if (instant) {
+          indicator.classList.add('no-transition');
+        }
+        indicator.style.width = `${metrics.width}px`;
+        indicator.style.transform = `translateX(${metrics.left}px)`;
+        indicator.style.opacity = '1';
+        if (instant) {
+          void indicator.offsetWidth;
+          indicator.classList.remove('no-transition');
+        }
+      };
+
+      let prevMetrics = null;
+      try {
+        const raw = sessionStorage.getItem('lr_nav_prev_rect');
+        if (raw) {
+          prevMetrics = JSON.parse(raw);
+          sessionStorage.removeItem('lr_nav_prev_rect');
+        }
+      } catch {
+        prevMetrics = null;
+      }
+
+      if (activeItem) {
+        const targetMetrics = getMetrics(activeItem);
+        if (prevMetrics && prevMetrics.width > 0) {
+          moveIndicator(prevMetrics, true);
+          requestAnimationFrame(() => moveIndicator(targetMetrics, false));
+        } else {
+          moveIndicator(targetMetrics, true);
+        }
+      }
+
+      items.forEach((link) => {
+        link.addEventListener('mouseenter', () => {
+          moveIndicator(getMetrics(link), false);
+        });
+
+        link.addEventListener('click', () => {
+          const originEl = activeItem || link;
+          try {
+            sessionStorage.setItem('lr_nav_prev_rect', JSON.stringify(getMetrics(originEl)));
+          } catch {
+            // Ignore storage errors in private browsing
+          }
+          moveIndicator(getMetrics(link), false);
+        });
+      });
+
+      primaryNav.addEventListener('mouseleave', () => {
+        if (activeItem) {
+          moveIndicator(getMetrics(activeItem), false);
+        } else {
+          indicator.style.opacity = '0';
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (activeItem) moveIndicator(getMetrics(activeItem), true);
+      });
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (activeItem) moveIndicator(getMetrics(activeItem), true);
+        });
+      }
+    }
   }
 
   // 2. User Avatar Dropdown Menu
@@ -57,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
           const data = await res.json();
           btn.classList.toggle('saved', data.saved);
-          btn.innerHTML = data.saved ? '♥' : '♡';
+          btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
         } else {
           form.submit();
         }

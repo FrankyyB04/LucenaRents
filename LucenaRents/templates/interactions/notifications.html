@@ -4,20 +4,72 @@
 {% block content %}
 <div class="detail-container" style="max-width:760px;">
   <div class="surface-panel">
-    <div class="coral-dash"></div>
-    <p class="eyebrow eyebrow-crimson">ACTIVITY</p>
-    <h1 class="workspace-title" style="font-size:1.65rem;margin-bottom:1.25rem;">Notifications</h1>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+      <div>
+        <div class="coral-dash"></div>
+        <p class="eyebrow eyebrow-crimson">ACTIVITY</p>
+        <h1 class="workspace-title" style="font-size:1.65rem;margin:0;">Notifications</h1>
+      </div>
+
+      {% if unread_notifications_count > 0 %}
+        <form method="post" action="{% url 'interactions:mark_all_notifications_read' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline btn-sm">Mark all as read ({{ unread_notifications_count }})</button>
+        </form>
+      {% endif %}
+    </div>
 
     {% for n in notifications %}
-      <div style="padding:0.95rem 1rem;border-radius:var(--radius-md);border:1px solid var(--border-default);margin-bottom:0.65rem;background:var(--surface-white);display:flex;justify-content:space-between;align-items:center;gap:1rem;">
-        <div>
-          <div style="font-weight:700;font-size:0.92rem;">{{ n.title }}</div>
-          <div style="font-size:0.84rem;color:var(--text-secondary);">{{ n.message }}</div>
-          <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:0.2rem;">{{ n.created_at|timesince }} ago</div>
+      <div class="notif-card {% if not n.is_read %}unread{% endif %}">
+        <div style="flex:1;min-width:220px;">
+          <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+            {% if not n.is_read %}
+              <span class="notif-unread-dot" title="Unread notification"></span>
+            {% endif %}
+            <span style="font-weight:700;font-size:0.92rem;color:var(--text-primary);">{{ n.title }}</span>
+            {% if not n.is_read %}
+              <span class="notif-new-pill">New</span>
+            {% endif %}
+          </div>
+          <div style="font-size:0.84rem;color:var(--text-secondary);margin-top:0.15rem;">{{ n.message }}</div>
+          {% if n.viewing_request and n.viewing_request.notes %}
+            <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:0.2rem;">
+              <strong>Renter note:</strong> {{ n.viewing_request.notes }}
+            </div>
+          {% endif %}
+          <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:0.25rem;">{{ n.created_at|timesince }} ago</div>
         </div>
-        {% if n.link %}
-          <a href="{{ n.link }}" class="btn btn-soft btn-sm">Open</a>
-        {% endif %}
+
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+          {% if n.viewing_request %}
+            {% if n.viewing_request.status == 'PENDING' %}
+              <form method="post" action="{% url 'interactions:manage_viewing' n.viewing_request.pk %}" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="APPROVED">
+                <input type="hidden" name="next" value="{% url 'interactions:notifications' %}">
+                <button type="submit" class="btn btn-primary btn-sm">&#10003; Accept</button>
+              </form>
+              <form method="post" action="{% url 'interactions:manage_viewing' n.viewing_request.pk %}" style="margin:0;" onsubmit="return confirm('Decline this property viewing request?');">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="DECLINED">
+                <input type="hidden" name="next" value="{% url 'interactions:notifications' %}">
+                <button type="submit" class="btn btn-danger-outline btn-sm">Decline</button>
+              </form>
+            {% else %}
+              <span class="status-pill {% if n.viewing_request.status == 'APPROVED' or n.viewing_request.status == 'COMPLETED' %}status-available{% else %}status-occupied{% endif %}">
+                {{ n.viewing_request.get_status_display }}
+              </span>
+            {% endif %}
+          {% endif %}
+
+          {% if n.link %}
+            <a href="{% url 'interactions:open_notification' n.pk %}" class="btn {% if not n.is_read %}btn-primary{% else %}btn-soft{% endif %} btn-sm">
+              {% if n.viewing_request %}Open Chat{% else %}Open{% endif %}
+            </a>
+          {% elif not n.is_read %}
+            <a href="{% url 'interactions:open_notification' n.pk %}" class="btn btn-outline btn-sm">Mark Read</a>
+          {% endif %}
+        </div>
       </div>
     {% empty %}
       <p style="color:var(--text-secondary);">You have no notifications yet.</p>

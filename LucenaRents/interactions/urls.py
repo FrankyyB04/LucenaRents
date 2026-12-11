@@ -25,4 +25,6 @@ urlpatterns = [
     path('user/<str:username>/review/', views.submit_user_review_view, name='submit_user_review'),
     path('report/<int:property_id>/', views.report_property_view, name='report_property'),
     path('notifications/', views.notifications_view, name='notifications'),
+    path('notifications/<int:notif_id>/open/', views.open_notification_view, name='open_notification'),
+    path('notifications/mark-all-read/', views.mark_all_notifications_read_view, name='mark_all_notifications_read'),
 ]

@@ -1,8 +1,9 @@
+{% load static %}
 <footer class="site-footer">
   <div class="footer-grid">
     <div class="footer-brand">
       <a href="{% if user.is_authenticated %}{% url user.home_url_name %}{% else %}{% url 'properties:landing' %}{% endif %}" class="brand-logo">
-        <span class="brand-dot"></span>
+        <img src="{% static 'images/lucenarents-icon.png' %}" alt="LucenaRents" class="brand-icon">
         <span>LUCENA<span class="brand-accent">RENTS</span></span>
       </a>
       <p>

@@ -2,7 +2,7 @@
 <header class="top-navbar">
   <div class="nav-inner">
     <a href="{% if user.is_authenticated %}{% url user.home_url_name %}{% else %}{% url 'properties:landing' %}{% endif %}" class="brand-logo">
-      <span class="brand-dot"></span>
+      <img src="{% static 'images/lucenarents-icon.png' %}" alt="LucenaRents" class="brand-icon">
       <span>LUCENA<span class="brand-accent">RENTS</span></span>
     </a>
 
@@ -34,6 +34,10 @@
           <a href="{% url 'interactions:inbox' %}" class="{% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation_detail' %}active{% endif %}">
             Messages
             {% if unread_messages_count > 0 %}<span class="nav-badge">{{ unread_messages_count }}</span>{% endif %}
+          </a>  
+          <a href="{% url 'interactions:notifications' %}" class="{% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+            Notifications
+            {% if unread_notifications_count > 0 %}<span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}
           </a>
         {% else %}
           <a href="{% url 'properties:about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">About</a>
@@ -92,7 +96,7 @@
               </a>
               <a href="{% url 'properties:create' %}" class="dropdown-item">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                <span>+ List a Property</span>
+                <span>List a Property</span>
               </a>
               <a href="{% url 'accounts:public_profile' user.username %}" class="dropdown-item">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
