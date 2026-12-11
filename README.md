@@ -1,7 +1,7 @@
 # LucenaRents — Lucena City Rental Marketplace
 
 <p align="left">
-  <img src="static/images/lucenarents-icon.png" alt="LucenaRents Logo" width="56" height="56">
+  <img src="LucenaRents/static/images/lucenarents-icon.png" alt="LucenaRents Logo" width="56" height="56">
 </p>
 
 **LucenaRents** is a full-stack residential rental marketplace and tenancy management platform built specifically for **Lucena City, Quezon, Philippines**. It connects renters with verified local landlords across 23 Lucena City barangays—combining interactive barangay discovery, direct inquiry messaging, in-chat home viewing scheduling, deal-stage tracking, and complete lease lifecycle management.
