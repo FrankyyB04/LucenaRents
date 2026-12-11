@@ -36,6 +36,10 @@
           <input type="hidden" name="next" class="js-auth-next-input" value="{{ auth_next_url }}">
           <input type="hidden" name="return_to" value="{{ request.get_full_path }}">
 
+          {% if auth_login_form.non_field_errors %}
+            <div class="alert alert-error" style="margin-bottom:1rem;">{{ auth_login_form.non_field_errors.0 }}</div>
+          {% endif %}
+
           <div class="form-group">
             <label for="modal_login_identifier">Username or Email address</label>
             <input

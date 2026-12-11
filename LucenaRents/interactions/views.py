@@ -124,7 +124,8 @@ def end_rental_record_view(request, rental_id):
     if record.status == RentalRecord.Status.CURRENT:
         record.status = RentalRecord.Status.COMPLETED
         record.end_date = timezone.localdate()
-        record.save(update_fields=['status', 'end_date'])
+        record.move_out_requested = False
+        record.save(update_fields=['status', 'end_date', 'move_out_requested'])
         record.property.availability_status = Property.AvailabilityStatus.AVAILABLE
         record.property.save(update_fields=['availability_status', 'updated_at'])
         Notification.objects.create(
@@ -135,6 +136,35 @@ def end_rental_record_view(request, rental_id):
         )
         messages.success(request, f"Marked tenancy for {record.renter.display_name} as completed and reopened the property.")
     return redirect('/dashboard/landlord/?tab=leases')
+
+
+@renter_required
+@require_POST
+def request_end_lease_view(request, rental_id):
+    record = get_object_or_404(RentalRecord, pk=rental_id, renter=request.user)
+    if record.status != RentalRecord.Status.CURRENT:
+        messages.error(request, "This tenancy is no longer active.")
+        return redirect(record.property.get_absolute_url())
+
+    if record.move_out_requested:
+        messages.info(request, "You have already requested to end this lease. Waiting for your landlord's confirmation.")
+        return redirect(record.property.get_absolute_url())
+
+    note = request.POST.get('move_out_note', '').strip()[:255]
+    record.move_out_requested = True
+    record.move_out_requested_at = timezone.now()
+    record.move_out_note = note
+    record.save(update_fields=['move_out_requested', 'move_out_requested_at', 'move_out_note'])
+
+    note_suffix = f" Note: {note}" if note else ""
+    Notification.objects.create(
+        recipient=record.landlord,
+        title="Lease End / Move-Out Requested",
+        message=f"{request.user.display_name} requested to end their lease at '{record.property.title}'.{note_suffix}",
+        link="/dashboard/landlord/?tab=leases"
+    )
+    messages.success(request, "Move-out request sent! Your landlord will confirm and reopen the property once finalized.")
+    return redirect(record.property.get_absolute_url())
 
 
 @admin_staff_required

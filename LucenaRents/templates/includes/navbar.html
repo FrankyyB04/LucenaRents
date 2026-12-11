@@ -30,7 +30,7 @@
         <a href="{% url 'properties:landing' %}" class="{% if request.resolver_match.url_name == 'landing' %}active{% endif %}">Home</a>
         <a href="{% url 'properties:timeline' %}" class="{% if request.resolver_match.url_name == 'timeline' %}active{% endif %}">Find Homes</a>
         {% if user.is_authenticated %}
-          <a href="{% url 'properties:saved' %}" class="{% if request.resolver_match.url_name == 'saved_homes' %}active{% endif %}">Saved</a>
+          <a href="{% url 'properties:saved' %}" class="{% if request.resolver_match.url_name == 'saved' %}active{% endif %}">Saved</a>
           <a href="{% url 'interactions:inbox' %}" class="{% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation_detail' %}active{% endif %}">
             Messages
             {% if unread_messages_count > 0 %}<span class="nav-badge">{{ unread_messages_count }}</span>{% endif %}

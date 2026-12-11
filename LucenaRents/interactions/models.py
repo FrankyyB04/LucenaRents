@@ -111,6 +111,9 @@ class RentalRecord(models.Model):
     end_date = models.DateField(null=True, blank=True)
     monthly_rent = models.DecimalField(max_digits=10, decimal_places=2)
     notes = models.CharField(max_length=255, blank=True)
+    move_out_requested = models.BooleanField(default=False)
+    move_out_requested_at = models.DateTimeField(null=True, blank=True)
+    move_out_note = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

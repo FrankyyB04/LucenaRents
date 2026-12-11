@@ -88,7 +88,9 @@ def _authenticate_user_form(request, form, require_staff=False):
 
     if user_obj and user_obj.is_locked_out:
         remaining = int((user_obj.locked_until - timezone.now()).total_seconds() // 60) + 1
-        messages.error(request, f"Account temporarily locked due to multiple failed attempts. Try again in {remaining} minute(s).")
+        err_msg = f"Account temporarily locked due to multiple failed attempts. Try again in {remaining} minute(s)."
+        form.add_error(None, err_msg)
+        messages.error(request, err_msg)
         return None
 
     if user_obj:
@@ -99,11 +101,15 @@ def _authenticate_user_form(request, form, require_staff=False):
 
     if authenticated_user is not None:
         if authenticated_user.is_account_suspended:
-            messages.error(request, "Your account has been suspended by the administrator.")
+            err_msg = "Your account has been suspended by the administrator."
+            form.add_error(None, err_msg)
+            messages.error(request, err_msg)
             return None
 
         if require_staff and not authenticated_user.is_admin_role:
-            messages.error(request, "This account does not have administrator privileges.")
+            err_msg = "This account does not have administrator privileges."
+            form.add_error(None, err_msg)
+            messages.error(request, err_msg)
             return None
 
         authenticated_user.failed_login_attempts = 0
@@ -116,13 +122,16 @@ def _authenticate_user_form(request, form, require_staff=False):
         if user_obj.failed_login_attempts >= 5:
             user_obj.locked_until = timezone.now() + timedelta(minutes=15)
             user_obj.save(update_fields=['failed_login_attempts', 'locked_until'])
-            messages.error(request, "Maximum login attempts exceeded. Account locked for 15 minutes.")
+            err_msg = "Maximum login attempts exceeded. Account locked for 15 minutes."
         else:
             user_obj.save(update_fields=['failed_login_attempts'])
             left = 5 - user_obj.failed_login_attempts
-            messages.error(request, f"Invalid credentials. {left} attempt(s) remaining before lockout.")
+            err_msg = f"Invalid credentials. {left} attempt(s) remaining before lockout."
     else:
-        messages.error(request, "Invalid username/email or password.")
+        err_msg = "Invalid username/email or password."
+
+    form.add_error(None, err_msg)
+    messages.error(request, err_msg)
     return None
 
 

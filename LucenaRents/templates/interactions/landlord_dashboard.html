@@ -205,20 +205,29 @@
                   <td>{{ rec.start_date|date:"M d, Y" }}</td>
                   <td>&#8369;{{ rec.monthly_rent|floatformat:0|intcomma }}</td>
                   <td>
+                  {% if rec.status == 'CURRENT' and rec.move_out_requested %}
+                    <span class="status-pill status-pending">Move-Out Requested</span>
+                    {% if rec.move_out_note %}
+                      <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:0.2rem;">"{{ rec.move_out_note }}"</div>
+                    {% endif %}
+                  {% else %}
                     <span class="status-pill {% if rec.status == 'CURRENT' %}status-available{% else %}status-occupied{% endif %}">
                       {{ rec.get_status_display }}
                     </span>
-                  </td>
-                  <td>
-                    {% if rec.status == 'CURRENT' %}
-                      <form method="post" action="{% url 'interactions:end_rental_record' rec.pk %}" onsubmit="return confirm('Mark this tenancy as completed and reopen the listing as Available?');">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-outline btn-sm">Complete Lease &amp; Reopen</button>
-                      </form>
-                    {% else %}
-                      <span style="font-size:0.76rem;color:var(--text-secondary);">Ended {{ rec.end_date|date:"M d, Y" }}</span>
-                    {% endif %}
-                  </td>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if rec.status == 'CURRENT' %}
+                    <form method="post" action="{% url 'interactions:end_rental_record' rec.pk %}" onsubmit="return confirm('Mark this tenancy as completed and reopen the listing as Available?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn {% if rec.move_out_requested %}btn-primary{% else %}btn-outline{% endif %} btn-sm">
+                        {% if rec.move_out_requested %}Approve Move-Out &amp; Reopen{% else %}Complete Lease &amp; Reopen{% endif %}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span style="font-size:0.76rem;color:var(--text-secondary);">Ended {{ rec.end_date|date:"M d, Y" }}</span>
+                  {% endif %}
+                </td>
                 </tr>
               {% endfor %}
             </tbody>

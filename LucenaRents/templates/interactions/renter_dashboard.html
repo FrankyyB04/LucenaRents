@@ -32,6 +32,9 @@
           <div>
             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">
               <span class="status-pill status-available">Active Tenancy</span>
+              {% if rec.move_out_requested %}
+                <span class="status-pill status-pending">Move-Out Requested</span>
+              {% endif %}
               <span style="font-size:0.78rem;color:var(--text-secondary);">Moved in {{ rec.start_date|date:"M d, Y" }}</span>
             </div>
             <h3 style="font-size:1.25rem;font-weight:800;margin:0 0 0.25rem;">

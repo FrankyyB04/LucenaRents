@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import active_user_required, renter_required, verified_landlord_required
 from accounts.models import LUCENA_BARANGAYS
 from interactions.forms import ContactMessageForm, ReviewForm, ViewingRequestForm
-from interactions.models import Conversation, Notification, Review, ViewingRequest
+from interactions.models import Conversation, Notification, RentalRecord, Review, ViewingRequest
 from .forms import PropertyForm
 from .models import HiddenListing, Property, PropertyImage, RecentlyViewed, SavedProperty
 
@@ -279,6 +279,7 @@ def property_detail_view(request, pk):
     can_request_viewing = False
     active_viewing = None
     user_conversation = None
+    active_rental = None
 
     if request.user.is_authenticated:
         if request.user.is_renter_role:
@@ -299,7 +300,7 @@ def property_detail_view(request, pk):
             if user_conversation:
                 has_started_chat = True
                 can_request_viewing = user_conversation.messages.filter(sender=prop.landlord).exists()
-
+                
             active_viewing = (
                 ViewingRequest.objects.filter(
                     property=prop,
@@ -336,6 +337,7 @@ def property_detail_view(request, pk):
         'can_request_viewing': can_request_viewing,
         'active_viewing': active_viewing,
         'user_conversation': user_conversation,
+        'active_rental': active_rental,
         'approved_slots': approved_slots,
         'viewing_form': viewing_form,
         'review_form': review_form,
