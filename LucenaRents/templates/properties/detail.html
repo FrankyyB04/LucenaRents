@@ -11,18 +11,27 @@
   <div style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
     <a href="{% url 'properties:timeline' %}" style="font-size:0.86rem;font-weight:700;">Back to Browse Homes</a>
     <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-      {% if user.is_authenticated and user.is_renter_role %}
-        <form method="post" action="{% url 'properties:toggle_save' property.pk %}" style="margin:0;">
+      {% if user.is_authenticated and user.is_admin_role %}
+        <form method="post" action="{% url 'interactions:admin_toggle_property_publish' property.pk %}" style="margin:0;">
           {% csrf_token %}
-          <button type="submit" class="btn {% if is_saved %}btn-primary{% else %}btn-outline{% endif %} btn-sm" style="display:inline-flex;align-items:center;gap:0.4rem;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="{% if is_saved %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-            <span>{% if is_saved %}Saved{% else %}Save Home{% endif %}</span>
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="btn {% if property.is_published %}btn-danger-outline{% else %}btn-primary{% endif %} btn-sm">
+            {% if property.is_published %}Unpublish Listing{% else %}Publish Listing{% endif %}
           </button>
         </form>
-      {% endif %}
-      {% if user.is_authenticated and property.landlord != user %}
+        <a href="{% url 'interactions:admin_dashboard' %}?tab=properties" class="btn btn-outline btn-sm">Admin Inventory</a>
+      {% elif user.is_authenticated and property.landlord != user %}
+        {% if user.is_renter_role %}
+          <form method="post" action="{% url 'properties:toggle_save' property.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn {% if is_saved %}btn-primary{% else %}btn-outline{% endif %} btn-sm" style="display:inline-flex;align-items:center;gap:0.4rem;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="{% if is_saved %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>{% if is_saved %}Saved{% else %}Save Home{% endif %}</span>
+            </button>
+          </form>
+        {% endif %}
         <form method="post" action="{% url 'properties:toggle_hide' property.pk %}" style="margin:0;">
           {% csrf_token %}
           <button type="submit" class="btn btn-outline btn-sm">
@@ -30,8 +39,7 @@
           </button>
         </form>
         <button type="button" class="btn btn-danger-outline btn-sm" data-open-modal="reportModal">Report Listing</button>
-      {% endif %}
-      {% if user == property.landlord or user.is_admin_role %}
+      {% elif user.is_authenticated and user == property.landlord %}
         <a href="{% url 'properties:edit' property.pk %}" class="btn btn-outline btn-sm">Edit Listing</a>
       {% endif %}
     </div>
@@ -370,7 +378,7 @@
   </div>
 </div>
 
-{% if user.is_authenticated and property.landlord != user %}
+{% if user.is_authenticated and not user.is_admin_role and property.landlord != user %}
 <div class="modal-backdrop" id="reportModal">
   <div class="modal-dialog" style="text-align:left;max-width:460px;">
     <button type="button" class="modal-close-btn" data-close-modal>&times;</button>

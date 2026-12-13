@@ -352,6 +352,9 @@ def admin_toggle_property_publish_view(request, property_id):
         link=prop.get_absolute_url()
     )
     messages.info(request, f"Listing '{prop.title}' is now {status_word}.")
+    next_url = request.POST.get('next', '').strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
     return redirect('/dashboard/admin/?tab=properties')
 
 
@@ -790,6 +793,9 @@ def submit_user_review_view(request, username):
 @active_user_required
 @require_POST
 def report_property_view(request, property_id):
+    if request.user.is_admin_role:
+        messages.info(request, "Administrators moderate listings directly instead of submitting user reports.")
+        return redirect('properties:detail', pk=property_id)
     prop = get_object_or_404(Property, pk=property_id)
     form = PropertyReportForm(request.POST)
     if form.is_valid():
