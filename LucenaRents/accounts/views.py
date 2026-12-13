@@ -234,7 +234,12 @@ def public_profile_view(request, username):
     profile_user = get_object_or_404(User, username__iexact=username)
 
     user_listings = (
-        Property.objects.filter(landlord=profile_user, is_published=True, is_archived=False)
+        Property.objects.filter(
+            landlord=profile_user,
+            is_published=True,
+            is_archived=False,
+            landlord__is_account_suspended=False,
+        )
         .prefetch_related('images', 'reviews')
         .order_by('-created_at')
     )

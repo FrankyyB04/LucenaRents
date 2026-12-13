@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q, Sum, Value
+from django.db.models.functions import Coalesce, Concat, Lower, NullIf, Trim
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -176,10 +177,11 @@ def request_end_lease_view(request, rental_id):
 @admin_staff_required
 def admin_dashboard_view(request):
     user_q = request.GET.get('user_q', '').strip()
+    user_state = request.GET.get('user_state', '').strip()
     prop_q = request.GET.get('prop_q', '').strip()
     active_tab = request.GET.get('tab', '').strip()
     if active_tab not in ('verifications', 'reports', 'users', 'properties', 'messages'):
-        if user_q:
+        if user_q or user_state:
             active_tab = 'users'
         elif prop_q:
             active_tab = 'properties'
@@ -187,7 +189,17 @@ def admin_dashboard_view(request):
             active_tab = 'verifications'
 
     pending_landlords = User.objects.filter(landlord_status=User.LandlordStatus.PENDING)
-    all_users_qs = User.objects.all().order_by('-date_joined')
+    all_users_qs = (
+        User.objects.annotate(
+            sort_name=Lower(
+                Coalesce(
+                    NullIf(Trim(Concat('first_name', Value(' '), 'last_name')), Value('')),
+                    'username',
+                )
+            )
+        )
+        .order_by(Lower('barangay'), 'sort_name')
+    )
     if user_q:
         all_users_qs = all_users_qs.filter(
             Q(username__icontains=user_q)
@@ -196,6 +208,10 @@ def admin_dashboard_view(request):
             | Q(email__icontains=user_q)
             | Q(barangay__icontains=user_q)
         )
+    if user_state == 'active':
+        all_users_qs = all_users_qs.filter(is_account_suspended=False)
+    elif user_state == 'suspended':
+        all_users_qs = all_users_qs.filter(is_account_suspended=True)
     all_users = all_users_qs[:40]
     all_properties_qs = Property.objects.select_related('landlord').order_by('-created_at')
     if prop_q:
@@ -252,9 +268,10 @@ def admin_dashboard_view(request):
         'all_properties': all_properties,
         'open_reports': open_reports,
         'contact_messages': contact_messages,
-        'barangay_rows': barangay_rows,
+        'barangay_rows': barangay_rows, 
         'active_tab': active_tab,
         'user_q': user_q,
+        'user_state': user_state,
         'prop_q': prop_q,
         'stats': stats,
         'barangays': LUCENA_BARANGAYS,
@@ -305,8 +322,19 @@ def admin_toggle_suspend_user_view(request, user_id):
     target_user.is_account_suspended = not target_user.is_account_suspended
     target_user.suspension_reason = request.POST.get('reason', 'Policy violation') if target_user.is_account_suspended else ''
     target_user.save(update_fields=['is_account_suspended', 'suspension_reason'])
+    if target_user.is_account_suspended:
+        ViewingRequest.objects.filter(
+            Q(renter=target_user) | Q(property__landlord=target_user),
+            status=ViewingRequest.Status.PENDING,
+        ).update(
+            status=ViewingRequest.Status.DECLINED,
+            landlord_note="Cancelled automatically due to account suspension.",
+        )
     state_label = "suspended" if target_user.is_account_suspended else "restored"
     messages.warning(request, f"Account @{target_user.username} has been {state_label}.")
+    next_url = request.POST.get('next', '').strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
     return redirect('/dashboard/admin/?tab=users')
 
 
@@ -360,7 +388,7 @@ def admin_toggle_property_publish_view(request, property_id):
 
 @active_user_required
 def start_conversation_view(request, property_id):
-    prop = get_object_or_404(Property, pk=property_id, is_published=True)
+    prop = get_object_or_404(Property, pk=property_id, is_published=True, landlord__is_account_suspended=False)
     if prop.landlord == request.user:
         messages.info(request, "You are the owner of this property listing.")
         return redirect('properties:detail', pk=prop.pk)
@@ -436,6 +464,9 @@ def conversation_detail_view(request, conv_id):
     conv.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
 
     if request.method == 'POST':
+        if other_user.is_account_suspended:
+            messages.error(request, "Messaging is unavailable because this member's account is currently suspended.")
+            return redirect('interactions:conversation_detail', conv_id=conv.pk)
         if is_blocked_either:
             messages.error(request, "Cannot send messages while a block is active between these accounts.")
             return redirect('interactions:conversation_detail', conv_id=conv.pk)
@@ -600,7 +631,7 @@ def update_deal_stage_view(request, conv_id):
 @active_user_required
 @require_POST
 def request_viewing_view(request, property_id):
-    prop = get_object_or_404(Property, pk=property_id, is_published=True)
+    prop = get_object_or_404(Property, pk=property_id, is_published=True, landlord__is_account_suspended=False)
     next_url = request.POST.get('next', '').strip()
     if not (next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()})):
         next_url = None
@@ -724,7 +755,7 @@ def manage_viewing_view(request, viewing_id):
 @active_user_required
 @require_POST
 def submit_review_view(request, property_id):
-    prop = get_object_or_404(Property, pk=property_id, is_published=True)
+    prop = get_object_or_404(Property, pk=property_id, is_published=True, landlord__is_account_suspended=False)
     if prop.landlord == request.user:
         messages.error(request, "You cannot review your own property.")
         return redirect('properties:detail', pk=prop.pk)
@@ -752,6 +783,9 @@ def submit_user_review_view(request, username):
     target_user = get_object_or_404(User, username__iexact=username)
     if target_user == request.user:
         messages.error(request, "You cannot rate or review your own profile.")
+        return redirect('accounts:public_profile', username=target_user.username)
+    if target_user.is_account_suspended:
+        messages.error(request, "Cannot rate a user while their account is suspended.")
         return redirect('accounts:public_profile', username=target_user.username)
     if request.user.is_blocked_with(target_user):
         messages.error(request, "Cannot rate a user while a block is active.")

@@ -143,7 +143,11 @@
 
     <!-- Message Composer -->
     <div class="msg-composer">
-      {% if is_blocked_either %}
+      {% if other_user.is_account_suspended %}
+        <div class="alert alert-warning" style="margin:0;">
+          <span>Messaging and viewing requests are disabled because this member's account is currently suspended.</span>
+        </div>
+      {% elif is_blocked_either %}
         <div class="alert alert-warning" style="margin:0;">
           <span>Messaging is disabled because one of you has blocked the other.</span>
           {% if is_blocked_by_me %}

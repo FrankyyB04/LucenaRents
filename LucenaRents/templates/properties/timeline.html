@@ -56,7 +56,7 @@
     </div>
 
     {% if page_obj.paginator.num_pages > 1 %}
-      <nav class="pagination-bar" aria-label="Pagination">
+      <nav class="pagination-bar" aria-label="Pagination" data-scroll-top>
         {% if page_obj.has_previous %}
           <a href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&barangay={{ filters.barangay }}&type={{ filters.type }}&status={{ filters.status }}&max_price={{ filters.max_price }}{% if show_hidden %}&show_hidden=1{% endif %}" class="page-pill">&lsaquo; Previous</a>
         {% endif %}
