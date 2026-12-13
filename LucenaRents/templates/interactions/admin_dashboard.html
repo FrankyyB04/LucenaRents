@@ -192,11 +192,16 @@
     <div class="surface-panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.65rem;">
         <h3 style="margin:0;">Member Accounts &amp; Reputation</h3>
-        <form method="get" style="display:flex;gap:0.4rem;align-items:center;">
+        <form method="get" style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
           <input type="hidden" name="tab" value="users">
+          <select name="user_state" class="sidebar-input" style="width:155px;" onchange="this.form.submit()">
+            <option value="" {% if not user_state %}selected{% endif %}>All Accounts</option>
+            <option value="active" {% if user_state == 'active' %}selected{% endif %}>Active Only</option>
+            <option value="suspended" {% if user_state == 'suspended' %}selected{% endif %}>Suspended Only</option>
+          </select>
           <input type="text" name="user_q" value="{{ user_q }}" placeholder="Search name, username, barangay..." class="sidebar-input" style="width:240px;">
           <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-          {% if user_q %}<a href="?tab=users" class="btn btn-outline btn-sm">Reset</a>{% endif %}
+          {% if user_q or user_state %}<a href="?tab=users" class="btn btn-outline btn-sm">Reset</a>{% endif %}
         </form>
       </div>
       <div class="table-wrap">
@@ -223,8 +228,13 @@
                 <td>{{ u.barangay }}</td>
                 <td>{{ u.get_landlord_status_display }}</td>
                 <td style="font-size:0.78rem;">
-                  Lister: {% if u.lister_rating_avg %}&#9733; {{ u.lister_rating_avg }}{% else %}&mdash;{% endif %} &bull;
-                  Renter: {% if u.renter_rating_avg %}&#9733; {{ u.renter_rating_avg }}{% else %}&mdash;{% endif %}
+                  {% if u.is_landlord_role %}
+                    Lister: {% if u.lister_rating_avg %}&#9733; {{ u.lister_rating_avg }}{% else %}&mdash;{% endif %}
+                  {% elif u.is_renter_role %}
+                    Renter: {% if u.renter_rating_avg %}&#9733; {{ u.renter_rating_avg }}{% else %}&mdash;{% endif %}
+                  {% else %}
+                    &mdash;
+                  {% endif %}
                 </td>
                 <td>
                   {% if u.is_account_suspended %}
@@ -237,6 +247,7 @@
                   {% if not u.is_superuser %}
                     <form method="post" action="{% url 'interactions:admin_toggle_suspend_user' u.pk %}">
                       {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
                       <button type="submit" class="btn {% if u.is_account_suspended %}btn-outline{% else %}btn-danger-outline{% endif %} btn-sm">
                         {% if u.is_account_suspended %}Restore{% else %}Suspend{% endif %}
                       </button>
@@ -294,12 +305,18 @@
                   <strong style="font-size:0.82rem;">&#8369;{{ p.monthly_rent|floatformat:0|intcomma }}/mo</strong>
                 </td>
                 <td>
-                  <span class="status-pill {% if p.availability_status == 'AVAILABLE' %}status-available{% elif p.availability_status == 'RESERVED' %}status-reserved{% else %}status-occupied{% endif %}">
-                    {{ p.get_availability_status_display }}
-                  </span>
+                  {% if p.landlord.is_account_suspended %}
+                    <span class="status-pill status-occupied">Owner Suspended</span>
+                  {% else %}
+                    <span class="status-pill {% if p.availability_status == 'AVAILABLE' %}status-available{% elif p.availability_status == 'RESERVED' %}status-reserved{% else %}status-occupied{% endif %}">
+                      {{ p.get_availability_status_display }}
+                    </span>
+                  {% endif %}
                 </td>
                 <td>
-                  {% if p.is_published and not p.is_archived %}
+                  {% if p.landlord.is_account_suspended %}
+                    <span class="status-pill status-occupied">Hidden (Owner Suspended)</span>
+                  {% elif p.is_published and not p.is_archived %}
                     <span class="status-pill status-available">Published</span>
                   {% elif p.is_archived %}
                     <span class="status-pill status-reserved">Archived</span>

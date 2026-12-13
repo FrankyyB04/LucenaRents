@@ -263,11 +263,14 @@ def property_detail_view(request, pk):
     if request.user.is_authenticated and request.user.is_admin_role:
         prop = get_object_or_404(base_qs, pk=pk)
     elif request.user.is_authenticated:
-        prop = get_object_or_404(base_qs.filter(Q(is_published=True) | Q(landlord=request.user)), pk=pk)
+        prop = get_object_or_404(
+            base_qs.filter(Q(is_published=True, landlord__is_account_suspended=False) | Q(landlord=request.user)),
+            pk=pk,
+        )
     else:
-        prop = get_object_or_404(base_qs, pk=pk, is_published=True)
+        prop = get_object_or_404(base_qs, pk=pk, is_published=True, landlord__is_account_suspended=False)
 
-    if prop.is_published:
+    if prop.is_published and not prop.landlord.is_account_suspended:
         Property.objects.filter(pk=prop.pk).update(views_count=prop.views_count + 1)
 
     is_saved = False
@@ -409,8 +412,8 @@ def property_create_view(request):
 @verified_landlord_required
 def property_edit_view(request, pk):
     prop = get_object_or_404(Property, pk=pk)
-    if prop.landlord != request.user and not request.user.is_admin_role:
-        messages.error(request, "You do not have permission to edit this property.")
+    if prop.landlord != request.user:
+        messages.error(request, "Only the property owner can edit this listing.")
         return redirect('properties:detail', pk=prop.pk)
 
     barangay_coords_json = json.dumps({k: list(v) for k, v in LUCENA_BARANGAY_COORDS.items()})
@@ -453,7 +456,7 @@ def property_edit_view(request, pk):
 @require_POST
 def property_delete_view(request, pk):
     prop = get_object_or_404(Property, pk=pk)
-    if prop.landlord != request.user and not request.user.is_admin_role:
+    if prop.landlord != request.user:
         messages.error(request, "Unauthorized action.")
         return redirect('properties:detail', pk=prop.pk)
 
@@ -471,7 +474,7 @@ def property_delete_view(request, pk):
 @require_POST
 def toggle_archive_property_view(request, pk):
     prop = get_object_or_404(Property, pk=pk)
-    if prop.landlord != request.user and not request.user.is_admin_role:
+    if prop.landlord != request.user:
         messages.error(request, "Unauthorized action.")
         return redirect('properties:detail', pk=prop.pk)
     prop.is_archived = not prop.is_archived
@@ -487,7 +490,7 @@ def toggle_archive_property_view(request, pk):
 @require_POST
 def property_status_update_view(request, pk):
     prop = get_object_or_404(Property, pk=pk)
-    if prop.landlord != request.user and not request.user.is_admin_role:
+    if prop.landlord != request.user:
         messages.error(request, "Unauthorized action.")
         return redirect('properties:detail', pk=prop.pk)
     new_status = request.POST.get('availability_status')
@@ -503,7 +506,7 @@ def property_status_update_view(request, pk):
 def property_image_delete_view(request, image_id):
     img = get_object_or_404(PropertyImage, pk=image_id)
     prop = img.property
-    if prop.landlord != request.user and not request.user.is_admin_role:
+    if prop.landlord != request.user:
         messages.error(request, "Unauthorized action.")
         return redirect('properties:detail', pk=prop.pk)
     was_primary = img.is_primary
@@ -520,7 +523,7 @@ def property_image_delete_view(request, image_id):
 @renter_required
 @require_POST
 def toggle_save_view(request, pk):
-    prop = get_object_or_404(Property, pk=pk, is_published=True)
+    prop = get_object_or_404(Property, pk=pk, is_published=True, landlord__is_account_suspended=False)
     saved_obj, created = SavedProperty.objects.get_or_create(user=request.user, property=prop)
     if not created:
         saved_obj.delete()
@@ -541,7 +544,7 @@ def toggle_save_view(request, pk):
 @active_user_required
 @require_POST
 def toggle_hide_listing_view(request, pk):
-    prop = get_object_or_404(Property, pk=pk, is_published=True)
+    prop = get_object_or_404(Property, pk=pk, is_published=True, landlord__is_account_suspended=False)
     if prop.landlord == request.user:
         prop.is_archived = not prop.is_archived
         prop.save(update_fields=['is_archived', 'updated_at'])
@@ -567,7 +570,7 @@ def toggle_hide_listing_view(request, pk):
 @renter_required
 def saved_homes_view(request):
     saved_entries = (
-        SavedProperty.objects.filter(user=request.user, property__is_published=True)
+        SavedProperty.objects.filter(user=request.user, property__is_published=True, property__landlord__is_account_suspended=False)
         .select_related('property__landlord')
         .prefetch_related('property__images', 'property__reviews')
     )
@@ -585,7 +588,7 @@ def saved_homes_view(request):
 @renter_required
 def recently_viewed_view(request):
     viewed_entries = (
-        RecentlyViewed.objects.filter(user=request.user, property__is_published=True)
+        RecentlyViewed.objects.filter(user=request.user, property__is_published=True, property__landlord__is_account_suspended=False)
         .select_related('property__landlord')
         .prefetch_related('property__images', 'property__reviews')
     )

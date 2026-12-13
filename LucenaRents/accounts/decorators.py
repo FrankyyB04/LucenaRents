@@ -30,9 +30,9 @@ def verified_landlord_required(view_func):
     @wraps(view_func)
     @active_user_required
     def _wrapped(request, *args, **kwargs):
-        if request.user.is_renter_role:
-            messages.error(request, "Renter accounts cannot create or manage property listings.")
-            return redirect('properties:landing')
+        if not request.user.is_landlord_role:
+            messages.info(request, "Landlord Studio is reserved for Landlord accounts.")
+            return redirect(request.user.home_url_name)
         if not request.user.can_manage_listings:
             messages.error(request, "Your listing privileges are currently restricted. Contact support for assistance.")
             return redirect(request.user.home_url_name)

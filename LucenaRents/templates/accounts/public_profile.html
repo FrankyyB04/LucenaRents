@@ -6,8 +6,8 @@
 <div class="detail-container">
   <!-- Member Header Card -->
   <div class="profile-hero-card">
-    <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;">
-      <div class="profile-avatar-xl">
+    <div style="display:flex;align-items:flex-start;gap:1.2rem;flex-wrap:wrap;">
+      <div class="profile-avatar-xl" style="margin-top:0.35rem;">
         {% if profile_user.avatar %}
           <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.display_name }}">
         {% else %}
@@ -18,22 +18,32 @@
         <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;margin-bottom:0.25rem;">
           <h1 style="font-size:1.65rem;font-weight:800;margin:0;">{{ profile_user.display_name }}</h1>
           <span style="font-size:0.88rem;color:var(--text-secondary);font-weight:600;">@{{ profile_user.username }}</span>
-          {% if profile_user.is_verified_lister %}
+          {% if profile_user.is_account_suspended %}
+            <span class="status-pill status-occupied">Suspended Account</span>
+          {% elif profile_user.is_verified_lister %}
             <span class="verified-badge-pill">&#10003; Verified Lister</span>
           {% endif %}
         </div>
         <p style="font-size:0.86rem;color:var(--text-secondary);margin:0 0 0.55rem;">
           Brgy. {{ profile_user.barangay }}, Lucena City &bull; Member since {{ profile_user.date_joined|date:"M Y" }}
         </p>
-        <p style="font-size:0.9rem;color:var(--text-primary);max-width:620px;margin:0;">
-          {{ profile_user.bio|default:"Active member of the LucenaRents housing community." }}
-        </p>
+        {% if profile_user.is_account_suspended %}
+          <div class="alert alert-error" style="margin:0.4rem 0 0;max-width:620px;">
+            <span><strong>Account Suspended:</strong> This member's account has been suspended. Their listings and platform interactions are currently paused.{% if user.is_admin_role and profile_user.suspension_reason %} (Reason: {{ profile_user.suspension_reason }}){% endif %}</span>
+          </div>
+        {% else %}
+          <p style="font-size:0.9rem;color:var(--text-primary);max-width:620px;margin:0;">
+            {{ profile_user.bio|default:"Active member of the LucenaRents housing community." }}
+          </p>
+        {% endif %}
       </div>
     </div>
 
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.55rem;">
       {% if user.is_authenticated and user == profile_user %}
         <a href="{% url 'accounts:profile' %}" class="btn btn-primary btn-sm">Edit Profile &amp; Settings</a>
+      {% elif user.is_authenticated and user.is_admin_role %}
+        <a href="{% url 'interactions:admin_dashboard' %}?tab=users&user_q={{ profile_user.username }}" class="btn btn-outline btn-sm">Manage in Admin</a>
       {% elif user.is_authenticated %}
         <form method="post" action="{% url 'accounts:toggle_block' profile_user.username %}">
           {% csrf_token %}
@@ -103,7 +113,7 @@
         </div>
       </div>
 
-      {% if user.is_authenticated and user != profile_user and not is_blocked_either %}
+      {% if user.is_authenticated and user != profile_user and not is_blocked_either and not profile_user.is_account_suspended %}
         <form method="post" action="{% url 'interactions:submit_user_review' profile_user.username %}" style="background:var(--surface-page);padding:1.1rem;border-radius:var(--radius-lg);border:1px solid var(--border-default);margin-bottom:1.35rem;">
           {% csrf_token %}
           <input type="hidden" name="role_reviewed" value="LISTER">

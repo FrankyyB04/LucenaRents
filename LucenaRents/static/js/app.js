@@ -1,3 +1,69 @@
+(() => {
+  const SCROLL_KEY = 'lr_preserve_scroll';
+  let pendingMainInteraction = null;
+
+  const restoreSamePageScroll = () => {
+    try {
+      const raw = sessionStorage.getItem(SCROLL_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(SCROLL_KEY);
+
+      const saved = JSON.parse(raw);
+      if (!saved || saved.path !== window.location.pathname) return;
+      if (Date.now() - saved.ts > 5000) return;
+
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const targetY = Math.min(saved.y, maxScroll);
+
+      const root = document.documentElement;
+      const prevBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, targetY);
+      requestAnimationFrame(() => {
+        window.scrollTo(0, targetY);
+        root.style.scrollBehavior = prevBehavior;
+      });
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  };
+
+  restoreSamePageScroll();
+
+  const markInteraction = (target) => {
+    if (!(target instanceof Element)) return;
+    if (!target.closest('main')) return;
+    if (target.closest('[data-scroll-top]')) return;
+    if (target.closest('a, button, select, input[type="submit"], form')) {
+      pendingMainInteraction = {
+        path: window.location.pathname,
+        y: window.scrollY,
+        ts: Date.now(),
+      };
+    }
+  };
+
+  document.addEventListener('click', (e) => markInteraction(e.target), true);
+  document.addEventListener('change', (e) => markInteraction(e.target), true);
+  document.addEventListener('submit', (e) => markInteraction(e.target), true);
+
+  window.addEventListener('beforeunload', () => {
+    try {
+      if (pendingMainInteraction && Date.now() - pendingMainInteraction.ts < 2000) {
+        sessionStorage.setItem(SCROLL_KEY, JSON.stringify(pendingMainInteraction));
+      } else {
+        sessionStorage.removeItem(SCROLL_KEY);
+      }
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  });
+})();
+
 window.addEventListener('pageshow', (event) => {
   const navEntries = performance.getEntriesByType('navigation');
   const isBackForward =

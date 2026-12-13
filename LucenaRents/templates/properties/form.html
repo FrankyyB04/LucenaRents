@@ -14,7 +14,7 @@
       <h1 class="workspace-title">{% if is_edit %}Edit Property Listing{% else %}Publish a Rental Space{% endif %}</h1>
       <p class="workspace-subtitle">Pin your exact Lucena City location so renters can find your home on the map and timeline.</p>
     </div>
-    <a href="{% url 'interactions:landlord_dashboard' %}" class="btn btn-outline btn-sm">Back to Dashboard</a>
+    <a href="{% url user.home_url_name %}" class="btn btn-outline btn-sm">Back to Dashboard</a>
   </div>
 
   {% if not user.can_publish_listings %}
